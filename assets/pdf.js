@@ -65,6 +65,8 @@
   // v1 is frozen: the PDF carries only the seed, so this sequence and the checksum must rebuild the same deck forever.
   const DECK_VERSION = 1;
   const SEED_MARKER = `BINGO-SEED-${DECK_VERSION}:`;
+  // The real payload is a few hundred bytes; cap it before parsing untrusted PDF text.
+  const MAX_SEED_PAYLOAD = 2048;
   const LANGUAGES = Object.keys(LABELS);
 
   function resolveLang(value) {
@@ -240,9 +242,12 @@
     const end = text.indexOf('endstream', start);
     if (end < 0) throw new Error('Incomplete deck data.');
 
+    const payloadStart = start + SEED_MARKER.length;
+    if (end - payloadStart > MAX_SEED_PAYLOAD) throw new Error('Invalid deck data.');
+
     let data;
     try {
-      data = JSON.parse(text.slice(start + SEED_MARKER.length, end).trim());
+      data = JSON.parse(text.slice(payloadStart, end).trim());
     } catch (error) {
       throw new Error('Invalid deck data.');
     }

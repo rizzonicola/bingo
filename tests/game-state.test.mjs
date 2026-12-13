@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../assets/cards.js';
+import '../assets/core.js';
 import '../assets/prizes.js';
 import '../assets/pdf.js';
 import '../assets/common.js';
@@ -136,6 +136,19 @@ test('toggleCard disables and re-enables a card, syncing seen on enable', () => 
   const enabled = State.toggleCard(disabled, 1);
   assert.deepEqual(enabled.disabled, []);
   assert.equal(enabled.seen[1].rows[0], 1);
+});
+
+test('applyRange parses ranges, dashes, and junk', () => {
+  const game = State.createGame(Cards.generate(30, seeded(42)), 'classico', SEED);
+  const parse = text => State.applyRange(game, 'disable', text).numbers;
+  assert.deepEqual(parse('8-10, 27'), [8, 9, 10, 27]);
+  assert.deepEqual(parse(' 8 – 10 ,27 '), [8, 9, 10, 27]);
+  assert.deepEqual(parse('8—10, 27'), [8, 9, 10, 27]);
+  assert.deepEqual(parse('10-8'), []);
+  assert.deepEqual(parse('0, 31, x'), []);
+  assert.deepEqual(parse('30'), [30]);
+  assert.deepEqual(parse(''), []);
+  assert.deepEqual(parse('5, 5, 5-6'), [5, 6]);
 });
 
 test('applyRange parses, disables, re-enables, and rejects invalid input', () => {

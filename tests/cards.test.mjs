@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../assets/cards.js';
+import '../assets/core.js';
 
 const Cards = globalThis.BingoCards;
 
@@ -182,15 +182,4 @@ test('validates card structure and rejects malformed grids', () => {
   const row = wrongColumn.findIndex(values => values[column] !== null);
   wrongColumn[row][column] = column === 0 ? 10 : 1;
   assert.equal(Cards.validateCard(wrongColumn), false);
-});
-
-test('parses comma-separated numbers and ranges', () => {
-  assert.deepEqual(Cards.parseRanges('8-10, 27', 30), [8, 9, 10, 27]);
-  assert.deepEqual(Cards.parseRanges(' 8 – 10 ,27 ', 30), [8, 9, 10, 27]);
-  assert.deepEqual(Cards.parseRanges('8—10, 27', 30), [8, 9, 10, 27]);
-  assert.deepEqual(Cards.parseRanges('10-8', 30), []);
-  assert.deepEqual(Cards.parseRanges('0, 31, x', 30), []);
-  assert.deepEqual(Cards.parseRanges('30', 30), [30]);
-  assert.deepEqual(Cards.parseRanges('', 30), []);
-  assert.deepEqual(Cards.parseRanges('5, 5, 5-6', 30), [5, 6]);
 });

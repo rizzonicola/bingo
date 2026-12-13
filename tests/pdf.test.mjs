@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import '../assets/cards.js';
+import '../assets/core.js';
 import '../assets/pdf.js';
 
 const Cards = globalThis.BingoCards;
@@ -113,6 +113,7 @@ test('embeds a seed that round-trips through parseDeck', () => {
 test('parseDeck rejects missing, malformed, and tampered seeds', () => {
   assert.throws(() => Pdf.parseDeck('%PDF-1.4\nno deck here'), /No Bingo deck/);
   assert.throws(() => Pdf.parseDeck('BINGO-SEED-1:{oops\nendstream'), /Invalid deck/);
+  assert.throws(() => Pdf.parseDeck(`BINGO-SEED-1:${'x'.repeat(4096)}\nendstream`), /Invalid deck/);
 
   const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
   assert.throws(() => Pdf.parseDeck(pdf.replace('"v":1', '"v":2')), /Invalid deck/);

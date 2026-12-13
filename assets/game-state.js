@@ -22,6 +22,7 @@
   }
 
   function loadGame(stored, defaultTheme) {
+    // Structure is checked here; seed-to-cards is verified when a PDF is built or parsed, or a code is loaded.
     if (!stored || !Cards.isSeed(stored.seed) || !Cards.validateDeck(stored.cards)) return null;
 
     const drawn = sanitizeDrawn(stored.drawn);
@@ -96,8 +97,27 @@
     return next;
   }
 
+  // Input format for disabling cards, e.g. "8-20, 27".
+  function parseRanges(text, limit) {
+    const found = new Set();
+    const parts = String(text == null ? '' : text).split(',');
+
+    for (const part of parts) {
+      const token = part.trim().replace(/[\u2013\u2014]/g, '-');
+      if (!token) continue;
+      const match = token.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
+      if (!match) continue;
+      const start = Number(match[1]);
+      const end = match[2] === undefined ? start : Number(match[2]);
+      if (start > end || start < 1 || end > limit) continue;
+      for (let n = start; n <= end; n += 1) found.add(n);
+    }
+
+    return [...found].sort((a, b) => a - b);
+  }
+
   function applyRange(game, mode, text) {
-    const numbers = Cards.parseRanges(text, game.cards.length);
+    const numbers = parseRanges(text, game.cards.length);
     if (!numbers.length) return { game, changed: false, numbers };
 
     const off = new Set(game.disabled);

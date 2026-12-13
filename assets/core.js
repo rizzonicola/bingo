@@ -1,6 +1,7 @@
 (function (root) {
   'use strict';
 
+  // Deterministic deck core: seed, generation, validation, and game codes.
   const MIN_CARDS = 1;
   const MAX_CARDS = 5000;
   const ROWS = 3;
@@ -237,26 +238,7 @@
     return { seed: match[1].toLowerCase(), count, checksum: match[3].toLowerCase() };
   }
 
-  function parseRanges(text, max) {
-    const limit = Number(max);
-    if (!Number.isInteger(limit) || limit < 1) return [];
-    const found = new Set();
-    const parts = String(text == null ? '' : text).split(',');
-
-    for (const part of parts) {
-      const token = part.trim().replace(/[\u2013\u2014]/g, '-');
-      if (!token) continue;
-      const match = token.match(/^(\d+)(?:\s*-\s*(\d+))?$/);
-      if (!match) continue;
-      const start = Number(match[1]);
-      const end = match[2] === undefined ? start : Number(match[2]);
-      if (start > end || start < 1 || end > limit) continue;
-      for (let n = start; n <= end; n += 1) found.add(n);
-    }
-
-    return [...found].sort((a, b) => a - b);
-  }
-
+  // Same unbiased algorithm as common.js: keep both in sync.
   function randomIndex(max) {
     if (root.crypto && typeof root.crypto.getRandomValues === 'function') {
       const buffer = new Uint32Array(1);
@@ -283,7 +265,6 @@
     isSeed,
     createSeed,
     seededRandom,
-    parseRanges,
   };
 
   root.BingoCards = api;

@@ -60,7 +60,7 @@ assets/game-state.js  stato puro delle cartelle: caricamento, estrazione, premi,
 assets/app.js         solo logica del tabellone
 assets/cartelle.js    setup, PDF e drawer delle cartelle
 assets/names.js       nomi napoletani condivisi
-assets/cards.js       generazione deterministica dal seme, checksum, validazione e intervalli
+assets/core.js        generazione deterministica dal seme, checksum, validazione e codici
 assets/prizes.js      soglie dei premi e sincronizzazione silenziosa
 assets/pdf.js         palette di stampa, scrittore e lettore del seme nel PDF A4
 assets/fonts/         Gabarito (woff2) e licenza
@@ -82,7 +82,7 @@ Lo stato del tabellone è in `tombola.state.v1`; quello delle cartelle in `bingo
 
 ## Test
 
-I moduli puri (`cards.js`, `prizes.js`, `pdf.js`, `game-state.js`) si provano senza browser:
+I moduli puri (`core.js`, `prizes.js`, `pdf.js`, `game-state.js`) si provano senza browser:
 
 ```sh
 node --test tests/*.test.mjs

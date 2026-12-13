@@ -321,6 +321,7 @@
   let prefs = loadPrefs();
   let resolvedLang = prefs.lang === 'system' ? systemLang : prefs.lang;
   let game = State.loadGame(readStored(STATE_KEY, null), DEFAULT_THEME);
+  let gameCodeCache = { cards: null, seed: '', value: '' };
   let selectedTheme = DEFAULT_THEME;
   let pendingPdf = null;
   let cardsPage = 0;
@@ -493,7 +494,7 @@
 
   async function copyGameCode() {
     if (!game) return;
-    const code = Cards.deckCode(game.seed, game.cards);
+    const code = gameCode();
     let copied = false;
     try {
       await navigator.clipboard.writeText(code);
@@ -505,6 +506,7 @@
   }
 
   function copyWithTextarea(value) {
+    const active = document.activeElement;
     const field = document.createElement('textarea');
     field.value = value;
     field.setAttribute('readonly', '');
@@ -519,6 +521,7 @@
       copied = false;
     }
     field.remove();
+    if (active && typeof active.focus === 'function') active.focus();
     return copied;
   }
 
@@ -592,6 +595,19 @@
     return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
   }
 
+  function gameCode() {
+    if (!game) return '';
+    // deckCode hashes every card: cache it per deck, not per render.
+    if (gameCodeCache.cards !== game.cards || gameCodeCache.seed !== game.seed) {
+      gameCodeCache = {
+        cards: game.cards,
+        seed: game.seed,
+        value: Cards.deckCode(game.seed, game.cards),
+      };
+    }
+    return gameCodeCache.value;
+  }
+
   function render({ animateDraw = false, animatePrizes = false } = {}) {
     const showSetup = !game || Boolean(pendingPdf);
     dom.setupView.hidden = !showSetup;
@@ -603,7 +619,7 @@
     dom.pageIntro.textContent = t(showSetup ? 'setupIntro' : 'gameIntro');
     dom.shortcut.hidden = showSetup;
 
-    if (game) dom.gameCodeValue.textContent = Cards.deckCode(game.seed, game.cards);
+    if (game) dom.gameCodeValue.textContent = gameCode();
 
     if (showSetup) {
       if (pendingPdf) renderReadyTitle();
@@ -768,7 +784,7 @@
         filename: Pdf.pdfFilename(count),
       };
       game = State.createGame(cards, selectedTheme, seed, resolvedLang);
-      setUrlCode(Cards.deckCode(seed, cards));
+      setUrlCode(gameCode());
       persistGame();
       cardsPage = 0;
       setSetupState('ready');
@@ -872,7 +888,7 @@
     const code = readUrlCode();
     if (!code) return;
     dom.codeInput.value = code;
-    const storedCode = game ? Cards.deckCode(game.seed, game.cards) : '';
+    const storedCode = game ? gameCode() : '';
     if (storedCode && storedCode === code.trim().toLowerCase()) return;
 
     game = null;
