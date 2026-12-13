@@ -120,6 +120,13 @@ test('pins the v1 generator and checksum for a known seed', () => {
   assert.equal(Cards.deckChecksum(deck), 'd720be54');
 });
 
+test('generates the maximum deck with unique cards', () => {
+  const deck = Cards.generate(Cards.MAX_CARDS, Cards.seededRandom('00000000'));
+  assert.equal(deck.length, Cards.MAX_CARDS);
+  assert.equal(new Set(deck.map(Cards.gridSignature)).size, Cards.MAX_CARDS);
+  assert.equal(deck.every(Cards.validateCard), true);
+});
+
 test('caps decks at 5000 cards', () => {
   assert.equal(Cards.MAX_CARDS, 5000);
   for (const count of [0, 5001, -1, 1.5, NaN]) {
