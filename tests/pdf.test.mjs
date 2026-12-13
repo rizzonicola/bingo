@@ -66,6 +66,24 @@ test('localizes labels and metadata', () => {
   assert.equal(fallback, Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' }));
 });
 
+test('prints a per-session label on every card and round-trips it', () => {
+  const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it', label: '  Città  sera 01 ' });
+  assert.equal(/[^\x00-\x7F]/.test(pdf), false);
+  assert.equal((pdf.match(/\(Citta sera 01\) Tj/g) || []).length, 5);
+  assert.ok(pdf.includes('"label":"Citta sera 01"'));
+  assert.equal(Pdf.parseDeck(pdf).label, 'Citta sera 01');
+
+  const edge = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it', label: 'endstream' });
+  assert.equal(Pdf.parseDeck(edge).label, 'endstream');
+});
+
+test('cleans and bounds the label', () => {
+  assert.equal(Pdf.cleanLabel(null), '');
+  assert.equal(Pdf.cleanLabel('Caffè'), 'Caffe');
+  assert.equal(Pdf.cleanLabel('  due   spazi  '), 'due spazi');
+  assert.equal(Pdf.cleanLabel('a'.repeat(40)).length, 24);
+});
+
 test('is deterministic', () => {
   const first = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
   const second = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
@@ -105,6 +123,7 @@ test('builds and parses the maximum deck', () => {
 
 test('names the file from the card count', () => {
   assert.equal(Pdf.pdfFilename(24), 'bingo-cartelle-24.pdf');
+  assert.equal(Pdf.pdfFilename(24, 'SERA 01'), 'bingo-cartelle-24-sera-01.pdf');
   assert.equal(Pdf.pdfTitle(3, 'en'), 'Bingo - 3 cards');
 });
 

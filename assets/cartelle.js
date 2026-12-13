@@ -138,6 +138,10 @@
       themeNatale: 'Natale',
       themeCrema: 'Crema',
       themeBiancoNero: 'Bianco e nero',
+      customize: 'Personalizza',
+      customizeHint: 'Un’etichetta facoltativa compare su ogni cartella.',
+      customLabel: 'Etichetta',
+      customLabelHint: 'Per esempio il nome della serata o la data. Massimo 24 caratteri, senza accenti.',
       cardsTrigger: n => `Cartelle · ${formatNumber(n)} ${n === 1 ? 'attiva' : 'attive'}`,
       latestPrizes: 'Premi di questa estrazione',
       latestBefore: 'I premi compaiono dopo la prima estrazione.',
@@ -260,6 +264,10 @@
       themeNatale: 'Christmas',
       themeCrema: 'Cream',
       themeBiancoNero: 'Black and white',
+      customize: 'Customize',
+      customizeHint: 'An optional label appears on every card.',
+      customLabel: 'Label',
+      customLabelHint: 'For example the night’s name or the date. Up to 24 characters, without accents.',
       cardsTrigger: n => `Cards · ${formatNumber(n)} active`,
       latestPrizes: 'Prizes on this draw',
       latestBefore: 'Prizes appear after the first draw.',
@@ -382,6 +390,10 @@
       themeNatale: 'Noël',
       themeCrema: 'Crème',
       themeBiancoNero: 'Noir et blanc',
+      customize: 'Personnaliser',
+      customizeHint: 'Une étiquette facultative apparaît sur chaque carte.',
+      customLabel: 'Étiquette',
+      customLabelHint: 'Par exemple le nom de la soirée ou la date. 24 caractères maximum, sans accents.',
       cardsTrigger: n => `Cartes · ${formatNumber(n)} active${n === 1 ? '' : 's'}`,
       latestPrizes: 'Prix de ce tirage',
       latestBefore: 'Les prix apparaissent après le premier tirage.',
@@ -455,6 +467,7 @@
     drawnCount: document.getElementById('drawn-count'),
     setupView: document.getElementById('setup-view'),
     setupForm: document.getElementById('setup-form'),
+    setupCustom: document.getElementById('setup-custom'),
     setupFields: document.getElementById('setup-fields'),
     setupSubmit: document.getElementById('setup-submit'),
     setupProgress: document.getElementById('setup-progress'),
@@ -467,6 +480,7 @@
     countMinus: document.getElementById('count-minus'),
     countPlus: document.getElementById('count-plus'),
     countHint: document.getElementById('count-hint'),
+    printLabel: document.getElementById('print-label'),
     themeChoices: document.getElementById('theme-choices'),
     downloadButton: document.getElementById('download-button'),
     importButton: document.getElementById('import-button'),
@@ -581,6 +595,7 @@
   function init() {
     ui.build();
     buildThemeChoices();
+    applyPrintLabel(game ? game.printLabel : '');
     dom.cardCount.min = String(Cards.MIN_CARDS);
     dom.cardCount.max = String(Cards.MAX_CARDS);
     setSetupState('form');
@@ -636,6 +651,7 @@
 
   function setSetupState(state) {
     dom.setupFields.hidden = state !== 'form';
+    dom.setupCustom.hidden = state !== 'form';
     dom.setupSubmit.hidden = state !== 'form';
     dom.setupProgress.hidden = state !== 'progress';
     dom.setupReady.hidden = state !== 'ready';
@@ -773,6 +789,10 @@
 
   function cssColor(rgb) {
     return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+  }
+
+  function applyPrintLabel(label) {
+    dom.printLabel.value = Pdf.cleanLabel(label);
   }
 
   function gameCode() {
@@ -1378,12 +1398,14 @@
       dom.setupProgressText.textContent = t('generatingPdf');
       await new Promise(resolve => setTimeout(resolve, 0));
 
-      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang });
+      const label = Pdf.cleanLabel(dom.printLabel.value);
+      dom.printLabel.value = label;
+      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang, label });
       pendingPdf = {
         blob: new Blob([pdf], { type: 'application/pdf' }),
-        filename: Pdf.pdfFilename(count),
+        filename: Pdf.pdfFilename(count, label),
       };
-      game = State.createGame(cards, selectedTheme, seed, resolvedLang);
+      game = State.createGame(cards, selectedTheme, seed, resolvedLang, label);
       setUrlCode(gameCode());
       persistGame();
       cardsPage = 0;
@@ -1416,7 +1438,14 @@
       if (file.size > MAX_IMPORT_BYTES) throw new Error('File is too large.');
       const deck = Pdf.parseDeck(await file.text());
       setUrlCode(Cards.deckCode(deck.seed, deck.cards));
-      enterGame(deck.cards, deck.theme, deck.seed, deck.lang, t('importedAnnounce', formatNumber(deck.cards.length)));
+      enterGame(
+        deck.cards,
+        deck.theme,
+        deck.seed,
+        deck.lang,
+        t('importedAnnounce', formatNumber(deck.cards.length)),
+        deck.label
+      );
     } catch (error) {
       game = null;
       setUrlCode('');
@@ -1429,9 +1458,10 @@
     }
   }
 
-  function enterGame(cards, theme, seed, lang, message) {
+  function enterGame(cards, theme, seed, lang, message, label = '') {
     cooldown.clear();
-    game = State.createGame(cards, theme, seed, lang);
+    game = State.createGame(cards, theme, seed, lang, label);
+    applyPrintLabel(game.printLabel);
     pendingPdf = null;
     cardsPage = 0;
     selectedTheme = theme;
@@ -1470,7 +1500,14 @@
       const code = Cards.deckCode(parsed.seed, cards);
       dom.codeInput.value = code;
       setUrlCode(code);
-      enterGame(cards, selectedTheme, parsed.seed, resolvedLang, t('codeAnnounce', formatNumber(cards.length)));
+      enterGame(
+        cards,
+        selectedTheme,
+        parsed.seed,
+        resolvedLang,
+        t('codeAnnounce', formatNumber(cards.length)),
+        dom.printLabel.value
+      );
     } catch (error) {
       game = null;
       setUrlCode('');
@@ -1533,8 +1570,9 @@
         seed: game.seed,
         theme: game.printTheme,
         lang: game.printLang,
+        label: game.printLabel,
       });
-      downloadBlob(new Blob([pdf], { type: 'application/pdf' }), Pdf.pdfFilename(game.cards.length));
+      downloadBlob(new Blob([pdf], { type: 'application/pdf' }), Pdf.pdfFilename(game.cards.length, game.printLabel));
     } catch (error) {
       dom.cardsError.textContent = t('redownloadError');
       dom.cardsError.hidden = false;
@@ -1649,6 +1687,7 @@
     setUrlCode('');
     if (dom.cardsDialog.open) closeDialog(dom.cardsDialog);
     dom.cardCount.value = String(DEFAULT_COUNT);
+    dom.printLabel.value = '';
     dom.themeChoices.querySelectorAll('input[name="print-theme"]').forEach(input => {
       input.checked = input.value === selectedTheme;
     });

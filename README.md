@@ -26,7 +26,8 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 
 ### Cartelle
 
-- Da 1 a 5.000 cartelle numerate, tre per pagina A4, con un PDF scaricato direttamente (senza dialogo di stampa).
+- Da 1 a 5.000 cartelle numerate, tre per pagina A4, con testata nel colore del tema, logo vettoriale e riferimento a `bingo.poppi.cc`, e con un PDF scaricato direttamente (senza dialogo di stampa).
+- Etichetta facoltativa di sessione (fino a 24 caratteri, senza accenti), stampata in alto su ogni cartella; resta nel PDF e nella partita salvata, quindi torna anche riscaricando o reimportando il PDF.
 - Generazione a blocchi con avanzamento visibile; quando il PDF è pronto compare il pulsante per scaricarlo e iniziare la partita.
 - Ripresa delle stesse cartelle caricando un PDF creato da questa pagina o incollando il codice partita stampato sul PDF: il PDF contiene il seme del mazzo, quindi le stesse cartelle vengono rigenerate e verificate con un checksum anche dopo aver svuotato il browser o su un altro dispositivo.
 - URL condivisibile: il codice partita viaggia in `?seed=`, così lo stesso mazzo si riapre o si passa a un altro dispositivo senza PDF. Con `?seed=` il giocatore inserisce solo il numero; con `?card=` la cartella si apre direttamente. `?player=1` forza l'ingresso giocatore anche se sul dispositivo c'è una partita dell'organizzatore.

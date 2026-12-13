@@ -167,6 +167,36 @@
   background: var(--print-ink, #1a2122);
   transform: scale(.45);
 }
+.setup-custom {
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+}
+.setup-custom__row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(200px, 320px);
+  gap: 8px 32px;
+  align-items: center;
+}
+.custom-field__label {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+.setup-custom__row .field-hint { margin-top: 4px; }
+.custom-input {
+  width: 100%;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.custom-input::placeholder { color: var(--muted); opacity: .7; }
+.custom-input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 .setup-download { min-height: 56px; }
 .setup-submit {
   display: flex;
@@ -866,6 +896,7 @@
   .prizes--previous { grid-area: previous; min-height: 0; }
   .prizes--previous .prize-log { max-height: none; }
   .setup-fields { grid-template-columns: minmax(0, 1fr); }
+  .setup-custom__row { grid-template-columns: minmax(0, 1fr); }
 }
 
 @media (max-width: 640px) {
@@ -877,6 +908,7 @@
   .page-head__tools .tally { grid-column: auto; padding-bottom: 0; }
   .cards-trigger { padding: 0 12px; }
   .setup-panel { padding: 18px; gap: 18px; }
+  .setup-custom { padding-top: 16px; }
   .theme-cards { grid-template-columns: 1fr 1fr; }
   .theme-choice__body { padding: 9px; }
   .theme-choice .choice__label { font-size: 12.5px; }

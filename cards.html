@@ -216,6 +216,20 @@
           </fieldset>
         </div>
 
+        <fieldset class="field setup-custom" id="setup-custom">
+          <legend class="field-label" data-i18n="customize">Personalizza</legend>
+          <div class="setup-custom__row">
+            <div>
+              <label class="custom-field__label" for="print-label" data-i18n="customLabel">Etichetta</label>
+              <p class="field-hint" data-i18n="customizeHint">Un’etichetta facoltativa compare su ogni cartella.</p>
+            </div>
+            <div>
+              <input class="custom-input" id="print-label" type="text" maxlength="24" autocomplete="off" spellcheck="false" placeholder="SERA-01" aria-describedby="print-label-hint">
+              <p class="field-hint" id="print-label-hint" data-i18n="customLabelHint">Per esempio il nome della serata o la data. Massimo 24 caratteri, senza accenti.</p>
+            </div>
+          </div>
+        </fieldset>
+
         <div class="setup-submit" id="setup-submit">
           <button class="btn-draw setup-download" type="submit" id="download-button">
             <svg class="btn-draw__icon" viewBox="0 0 24 24" aria-hidden="true">

@@ -22,7 +22,7 @@
       privacySkip: 'Vai al contenuto',
       privacyTitle: 'Informativa sulla privacy',
       privacyIntro: 'Cosa fa e cosa non fa il sito con i tuoi dati.',
-      privacyUpdated: 'Ultimo aggiornamento: 19 novembre 2026.',
+      privacyUpdated: 'Ultimo aggiornamento: 13 dicembre 2026.',
       privacyLang: "Lingua dell'informativa",
     },
     en: {
@@ -34,7 +34,7 @@
       privacySkip: 'Skip to content',
       privacyTitle: 'Privacy notice',
       privacyIntro: 'What the site does and does not do with your data.',
-      privacyUpdated: 'Last updated: 19 November 2026.',
+      privacyUpdated: 'Last updated: 13 December 2026.',
       privacyLang: 'Notice language',
     },
     fr: {
@@ -46,7 +46,7 @@
       privacySkip: 'Aller au contenu',
       privacyTitle: 'Politique de confidentialité',
       privacyIntro: 'Ce que le site fait et ne fait pas avec vos données.',
-      privacyUpdated: 'Dernière mise à jour : 19 novembre 2026.',
+      privacyUpdated: 'Dernière mise à jour : 13 décembre 2026.',
       privacyLang: 'Langue de la politique',
     },
   };
