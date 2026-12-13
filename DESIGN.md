@@ -273,7 +273,7 @@ Angoli morbidi ma non arrotondati per gioco: 8px per le celle, 10px per i contro
 
 ### Board cells
 - **Style:** rettangoli da 8px, fondo bianco (chiaro), cella notte (scuro), cella pino (Natale), crema rialzata (Natale crema) o cella bordeaux (Natale rosso), testo nebbia. Estratto = fondo accento, testo quasi bianco. L'ultimo estratto porta un punto da 4px nell'angolo; nei temi Natale diventa una stella a quattro punte nell'inchiostro dell'accento.
-- **State:** l'animazione di estrazione è uno "stamp" di 480ms con scala 0.84 → 1.045 → 1; nessun altro movimento.
+- **State:** l'animazione di estrazione è uno "stamp" di 480ms con scala 0.84 → 1.045 → 1. Dopo ogni numero il pulsante resta in attesa per 2,4s: passa a "Ancora un attimo…", non estrae ma resta focalizzabile, e una linea d'accento da 2px si riempie da sinistra. Con `prefers-reduced-motion` la linea sparisce e resta il solo cambio di testo.
 
 ### Stage and history
 - **Stage:** pannello superficie con titolo, numero enorme, nome opzionale, stato e pulsante. Il numero vuoto è uno 0 grigio al 42% di opacità.
@@ -295,6 +295,9 @@ Angoli morbidi ma non arrotondati per gioco: 8px per le celle, 10px per i contro
 
 ### Hierarchy
 La modalità cartelle tiene lo stesso centro di gravità del tabellone: numero enorme, nome napoletano, stato e pulsante nella scena. Il resto è subordinato in quest'ordine: i premi di questa estrazione, il tabellone, gli ultimi estratti, i premi precedenti. Il conteggio attivo e il pulsante "Cartelle · N attive" stanno nella testata della pagina, non nella barra superiore.
+
+### Setup
+Il setup ha una sola azione primaria, "Genera le cartelle". Sotto, separato da una hairline, il caricamento di un PDF creato dalla pagina oppure il codice partita: pulsante secondario centrato, campo di testo con il codice e una riga che spiega che così tornano le stesse cartelle. Il PDF contiene un seme, non l'intero mazzo; il codice è stampato sotto ogni cartella. File e codice vengono validati prima di sostituire la partita; un errore lascia il setup intatto e mostra il messaggio sotto il form.
 
 ### Latest numbers
 Sotto il tabellone, un pannello "Ultimi estratti" ripete gli ultimi 12 numeri con gli stessi chip della modalità principale: il più recente in evidenza, gli altri in ordine inverso. Non ha il piè di pagina di salvataggio, già presente nei premi precedenti. Su telefono si colloca tra il tabellone e i premi precedenti.

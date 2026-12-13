@@ -20,6 +20,7 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 - Ultimo numero in grande, conteggio degli estratti, barra di avanzamento e cronologia degli ultimi 12.
 - Nomi tradizionali napoletani da 1 a 90, attivabili dalle impostazioni (spenti di default).
 - Barra spaziatrice per estrarre un numero.
+- Pausa di 2,4 secondi tra un'estrazione e l'altra, mostrata sul pulsante con una linea di avanzamento: evita i doppi tocchi e lascia il tempo di leggere il numero.
 - Azzeramento protetto da una conferma.
 - Partita e preferenze salvate in `localStorage`: ricaricare la pagina non perde la serata.
 
@@ -27,6 +28,8 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 
 - Da 1 a 5.000 cartelle numerate, tre per pagina A4, con un PDF scaricato direttamente (senza dialogo di stampa).
 - Generazione a blocchi con avanzamento visibile; quando il PDF è pronto compare il pulsante per scaricarlo e iniziare la partita.
+- Ripresa delle stesse cartelle caricando un PDF creato da questa pagina o incollando il codice partita stampato sul PDF: il PDF contiene il seme del mazzo, quindi le stesse cartelle vengono rigenerate e verificate con un checksum anche dopo aver svuotato il browser o su un altro dispositivo.
+- URL condivisibile: il codice partita viaggia in `?seed=`, così lo stesso mazzo si riapre o si passa a un altro dispositivo senza PDF.
 - Quattro temi di stampa: Classico, Natale, Crema e Bianco e nero.
 - Ultimi 12 numeri estratti sotto il tabellone, come nella modalità principale.
 - Ambo, terna, quaterna, cinquina e bingo cercati solo sulle cartelle attive e assegnati una volta sola, alla prima estrazione che li raggiunge; tutte le cartelle che lo raggiungono in quella estrazione vengono annunciate.
@@ -56,9 +59,9 @@ assets/game-state.js  stato puro delle cartelle: caricamento, estrazione, premi,
 assets/app.js         solo logica del tabellone
 assets/cartelle.js    setup, PDF e drawer delle cartelle
 assets/names.js       nomi napoletani condivisi
-assets/cards.js       generazione, validazione e intervalli delle cartelle
+assets/cards.js       generazione deterministica dal seme, checksum, validazione e intervalli
 assets/prizes.js      soglie dei premi e sincronizzazione silenziosa
-assets/pdf.js         palette di stampa e scrittore PDF A4
+assets/pdf.js         palette di stampa, scrittore e lettore del seme nel PDF A4
 assets/fonts/         Gabarito (woff2) e licenza
 assets/privacy.js     selezione della lingua nell'informativa privacy
 tests/                test Node dei moduli puri
