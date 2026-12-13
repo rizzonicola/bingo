@@ -13,6 +13,7 @@ test('builds a valid two-page PDF for five cards', () => {
   const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
   assert.ok(pdf.startsWith('%PDF-1.4'));
   assert.ok(pdf.endsWith('%%EOF\n'));
+  assert.equal(/[^\x00-\x7F]/.test(pdf), false);
   assert.match(pdf, /\/Count 2\b/);
   assert.equal((pdf.match(/\/MediaBox \[0 0 595\.28 841\.89\]/g) || []).length, 2);
   for (let n = 1; n <= 5; n += 1) {
@@ -95,6 +96,13 @@ test('builds decks above the old 100-card cap', () => {
   assert.match(pdf, /\/Count 34\b/);
 });
 
+test('builds and parses the maximum deck', () => {
+  const deck = Cards.generate(Cards.MAX_CARDS, Cards.seededRandom(SEED));
+  const pdf = Pdf.buildPdf({ cards: deck, seed: SEED, theme: 'classico', lang: 'it' });
+  assert.match(pdf, /\/Count 1667\b/);
+  assert.equal(Pdf.parseDeck(pdf).cards.length, Cards.MAX_CARDS);
+});
+
 test('names the file from the card count', () => {
   assert.equal(Pdf.pdfFilename(24), 'bingo-cartelle-24.pdf');
   assert.equal(Pdf.pdfTitle(3, 'en'), 'Bingo - 3 cards');
@@ -108,6 +116,7 @@ test('embeds a seed that round-trips through parseDeck', () => {
   assert.equal(deck.seed, SEED);
   assert.equal(deck.lang, 'en');
   assert.equal(Pdf.parseDeck(pdf.replace('"lang":"en"', '"lang":"__proto__"')).lang, 'it');
+  assert.equal(Pdf.parseDeck(pdf.replace('"theme":"natale"', '"theme":"__proto__"')).theme, 'classico');
 });
 
 test('parseDeck rejects missing, malformed, and tampered seeds', () => {
@@ -117,6 +126,16 @@ test('parseDeck rejects missing, malformed, and tampered seeds', () => {
 
   const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
   assert.throws(() => Pdf.parseDeck(pdf.replace('"v":1', '"v":2')), /Invalid deck/);
+
+  const numericChecksum = JSON.stringify({
+    v: 1,
+    seed: SEED,
+    count: cards.length,
+    theme: 'classico',
+    lang: 'it',
+    checksum: 1,
+  });
+  assert.throws(() => Pdf.parseDeck(`BINGO-SEED-1:${numericChecksum}\nendstream`), /checksum/);
 
   const wrongSeed = JSON.stringify({
     v: 1,

@@ -127,6 +127,12 @@ test('generates the maximum deck with unique cards', () => {
   assert.equal(deck.every(Cards.validateCard), true);
 });
 
+test('rejects invalid random sources and deck codes', () => {
+  assert.throws(() => Cards.generate(1, () => 9), /Random source/);
+  assert.throws(() => Cards.deckCode('nope', []), /Invalid deck/);
+  assert.throws(() => Cards.deckCode('1234abcd', []), /Invalid deck/);
+});
+
 test('caps decks at 5000 cards', () => {
   assert.equal(Cards.MAX_CARDS, 5000);
   for (const count of [0, 5001, -1, 1.5, NaN]) {

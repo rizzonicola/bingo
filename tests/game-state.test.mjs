@@ -145,10 +145,26 @@ test('applyRange parses ranges, dashes, and junk', () => {
   assert.deepEqual(parse(' 8 – 10 ,27 '), [8, 9, 10, 27]);
   assert.deepEqual(parse('8—10, 27'), [8, 9, 10, 27]);
   assert.deepEqual(parse('10-8'), []);
+  assert.deepEqual(parse('5-3'), []);
+  assert.deepEqual(parse('1-31'), []);
   assert.deepEqual(parse('0, 31, x'), []);
   assert.deepEqual(parse('30'), [30]);
   assert.deepEqual(parse(''), []);
   assert.deepEqual(parse('5, 5, 5-6'), [5, 6]);
+});
+
+test('loadGame keeps a claimed bingo across a reload', () => {
+  const drawn = CARD.flat().filter(value => value !== null);
+  const game = State.loadGame({
+    cards: [CARD],
+    seed: SEED,
+    drawn,
+    seen: { 1: { rows: [5, 5, 5], bingo: true } },
+    log: [],
+  }, 'classico');
+
+  assert.equal(game.seen[1].bingo, true);
+  assert.deepEqual(State.draw(game, 90).awards, []);
 });
 
 test('applyRange parses, disables, re-enables, and rejects invalid input', () => {

@@ -1291,7 +1291,7 @@
   }
 
   function clearStoredGame() {
-    if (!canPersist) return;
+    // Removing can succeed even after a write failed (e.g. quota), so always try.
     try {
       removeStored(STATE_KEY);
     } catch (error) {
