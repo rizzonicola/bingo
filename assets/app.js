@@ -3,6 +3,7 @@
 
   const {
     TOTAL,
+    DRAW_COOLDOWN_MS,
     PREFS_KEY,
     LANGUAGE_NAMES,
     randomIndex,
@@ -38,6 +39,7 @@
       cardsLink: 'Apri le cartelle',
       title: 'Tabellone del bingo da 1 a 90',
       intro: 'Estrai i numeri da 1 a 90, uno alla volta. I numeri già usciti restano segnati.',
+      drawCooldown: 'Ancora un attimo…',
       resetBody: "Tutti i numeri tornano disponibili e il tabellone si svuota. L'operazione non si può annullare.",
       resetAnnounce: 'Tabellone azzerato. I 90 numeri sono di nuovo disponibili.',
     },
@@ -52,6 +54,7 @@
       cardsLink: 'Open the cards',
       title: 'Bingo board from 1 to 90',
       intro: 'Draw the numbers from 1 to 90, one at a time. Every number that comes out stays marked.',
+      drawCooldown: 'One moment…',
       resetBody: 'Every number becomes available again and the board is cleared. This cannot be undone.',
       resetAnnounce: 'Board cleared. All 90 numbers are available again.',
     },
@@ -66,6 +69,7 @@
       cardsLink: 'Ouvrir les cartes',
       title: 'Tableau de bingo de 1 à 90',
       intro: 'Tirez les numéros de 1 à 90, un par un. Chaque numéro sorti reste marqué.',
+      drawCooldown: 'Un instant…',
       resetBody: 'Tous les numéros redeviennent disponibles et le tableau se vide. Cette action est irréversible.',
       resetAnnounce: 'Tableau remis à zéro. Les 90 numéros sont de nouveau disponibles.',
     },
@@ -77,10 +81,12 @@
   let prefs = loadPrefs();
   let resolvedLang = prefs.lang === 'system' ? systemLang : prefs.lang;
   let drawn = loadDrawn();
+  let drawCooldown = null;
 
   const dom = {
     board: document.getElementById('board'),
     drawButton: document.getElementById('draw-button'),
+    drawButtonLabel: document.getElementById('draw-button-label'),
     resetButton: document.getElementById('reset-button'),
     settingsButton: document.getElementById('open-settings'),
     settingsDialog: document.getElementById('settings-dialog'),
@@ -129,6 +135,7 @@
 
   function init() {
     ui.build();
+    dom.drawButton.style.setProperty('--draw-cooldown', `${DRAW_COOLDOWN_MS}ms`);
     syncControls(prefs, dom);
     applyTheme();
     applyLanguage();
@@ -148,10 +155,11 @@
     ui.renderDrawn(drawn, animate);
     ui.renderTally(drawn);
     ui.renderStage(drawn, animate);
+    dom.drawButtonLabel.textContent = t(drawCooldown !== null ? 'drawCooldown' : 'draw');
   }
 
   function drawNumber() {
-    if (drawn.length >= TOTAL) return;
+    if (drawn.length >= TOTAL || drawCooldown !== null) return;
 
     const remaining = [];
     for (let n = 1; n <= TOTAL; n += 1) {
@@ -162,11 +170,32 @@
     drawn = [...drawn, number];
     persistState();
     render({ animate: true });
+    startDrawCooldown();
     announce(t('drawAnnounce', number, TOTAL - drawn.length, neapolitanName(number)));
+  }
+
+  function startDrawCooldown() {
+    if (drawn.length >= TOTAL) return;
+    clearDrawCooldown();
+    drawCooldown = window.setTimeout(clearDrawCooldown, DRAW_COOLDOWN_MS);
+    dom.drawButton.setAttribute('aria-disabled', 'true');
+    dom.drawButton.classList.add('is-cooling');
+    dom.drawButtonLabel.textContent = t('drawCooldown');
+  }
+
+  function clearDrawCooldown() {
+    if (drawCooldown !== null) {
+      window.clearTimeout(drawCooldown);
+      drawCooldown = null;
+    }
+    dom.drawButton.removeAttribute('aria-disabled');
+    dom.drawButton.classList.remove('is-cooling');
+    dom.drawButtonLabel.textContent = t('draw');
   }
 
   function resetGame() {
     drawn = [];
+    clearDrawCooldown();
     persistState();
     render();
     announce(t('resetAnnounce'));
@@ -227,7 +256,11 @@
       },
     });
 
-    bindShortcut({ drawButton: dom.drawButton, draw: drawNumber });
+    bindShortcut({
+      drawButton: dom.drawButton,
+      canDraw: () => drawCooldown === null,
+      draw: drawNumber,
+    });
 
     darkMedia.addEventListener('change', () => {
       if (prefs.theme === 'system') applyTheme();

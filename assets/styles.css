@@ -576,6 +576,37 @@ kbd {
   transition: transform 240ms var(--ease);
 }
 .btn-draw:hover:not(:disabled) .btn-draw__icon { transform: rotate(-8deg) scale(1.04); }
+.btn-draw.is-cooling {
+  position: relative;
+  overflow: hidden;
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+  cursor: progress;
+}
+.btn-draw.is-cooling:hover,
+.btn-draw.is-cooling:active {
+  transform: none;
+  border-color: var(--line);
+  background: var(--surface-2);
+  color: var(--muted);
+}
+.btn-draw.is-cooling:hover .btn-draw__icon { transform: none; }
+.btn-draw.is-cooling::after {
+  content: "";
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 2px;
+  background: var(--accent);
+  transform: scaleX(0);
+  transform-origin: left;
+  animation: draw-cooldown var(--draw-cooldown, 2400ms) linear forwards;
+}
+@keyframes draw-cooldown {
+  to { transform: scaleX(1); }
+}
 
 /* History */
 .history {
@@ -1335,4 +1366,8 @@ dialog::backdrop {
     transition-duration: .01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-draw.is-cooling::after { display: none; }
 }

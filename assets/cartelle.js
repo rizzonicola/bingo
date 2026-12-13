@@ -3,6 +3,7 @@
 
   const {
     TOTAL,
+    DRAW_COOLDOWN_MS,
     PREFS_KEY,
     LANGUAGE_NAMES,
     randomIndex,
@@ -56,6 +57,7 @@
       setupIntro: 'Scegli quante cartelle servono, scarica il PDF e stampalo. Poi chiama i numeri da questa schermata.',
       gameTitle: 'Cartelle del bingo',
       gameIntro: 'Chiama i numeri uno alla volta. I premi valgono solo per le cartelle attive.',
+      drawCooldown: 'Ancora un attimo…',
       count: 'Numero di cartelle',
       countMinus: 'Una cartella in meno',
       countPlus: 'Una cartella in più',
@@ -130,6 +132,7 @@
       setupIntro: 'Choose how many cards you need, download the PDF, and print it. Then call the numbers from this screen.',
       gameTitle: 'Cards',
       gameIntro: 'Call the numbers one at a time. Prizes count only for active cards.',
+      drawCooldown: 'One moment…',
       count: 'Number of cards',
       countMinus: 'One card less',
       countPlus: 'One more card',
@@ -204,6 +207,7 @@
       setupIntro: 'Choisissez le nombre de cartes, téléchargez le PDF et imprimez-le. Ensuite, tirez les numéros depuis cet écran.',
       gameTitle: 'Cartes',
       gameIntro: 'Tirez les numéros un par un. Les prix ne comptent que pour les cartes actives.',
+      drawCooldown: 'Un instant…',
       count: 'Nombre de cartes',
       countMinus: 'Une carte de moins',
       countPlus: 'Une carte de plus',
@@ -277,6 +281,7 @@
   let pendingPdf = null;
   let cardsPage = 0;
   let busy = false;
+  let drawCooldown = null;
 
   const dom = {
     pageTitle: document.getElementById('page-title'),
@@ -307,6 +312,7 @@
     cardsButton: document.getElementById('open-cards'),
     cardsButtonLabel: document.getElementById('cards-button-label'),
     drawButton: document.getElementById('draw-button'),
+    drawButtonLabel: document.getElementById('draw-button-label'),
     lastNumber: document.getElementById('last-number'),
     lastName: document.getElementById('last-name'),
     lastNumberSr: document.getElementById('last-number-sr'),
@@ -376,6 +382,7 @@
     buildThemeChoices();
     dom.cardCount.min = String(Cards.MIN_CARDS);
     dom.cardCount.max = String(Cards.MAX_CARDS);
+    dom.drawButton.style.setProperty('--draw-cooldown', `${DRAW_COOLDOWN_MS}ms`);
     setSetupState('form');
     syncControls(prefs, dom);
     applyTheme();
@@ -489,6 +496,7 @@
     ui.renderDrawn(game.drawn, animateDraw);
     ui.renderTally(game.drawn);
     ui.renderStage(game.drawn, animateDraw);
+    dom.drawButtonLabel.textContent = t(drawCooldown !== null ? 'drawCooldown' : 'draw');
     dom.cardsButtonLabel.textContent = t('cardsTrigger', game.cards.length - game.disabled.length);
     updateLatestPrizes(animatePrizes);
     updatePreviousPrizes();
@@ -580,7 +588,7 @@
   }
 
   function drawNumber() {
-    if (!game || game.drawn.length >= TOTAL) return;
+    if (!game || game.drawn.length >= TOTAL || drawCooldown !== null) return;
 
     const remaining = [];
     for (let n = 1; n <= TOTAL; n += 1) {
@@ -593,6 +601,7 @@
 
     persistGame();
     render({ animateDraw: true, animatePrizes: true });
+    startDrawCooldown();
 
     let message = t('drawAnnounce', number, TOTAL - game.drawn.length, neapolitanName(number));
     for (const group of groupAwards(result.awards)) {
@@ -601,8 +610,28 @@
     announce(message);
   }
 
+  function startDrawCooldown() {
+    if (game.drawn.length >= TOTAL) return;
+    clearDrawCooldown();
+    drawCooldown = window.setTimeout(clearDrawCooldown, DRAW_COOLDOWN_MS);
+    dom.drawButton.setAttribute('aria-disabled', 'true');
+    dom.drawButton.classList.add('is-cooling');
+    dom.drawButtonLabel.textContent = t('drawCooldown');
+  }
+
+  function clearDrawCooldown() {
+    if (drawCooldown !== null) {
+      window.clearTimeout(drawCooldown);
+      drawCooldown = null;
+    }
+    dom.drawButton.removeAttribute('aria-disabled');
+    dom.drawButton.classList.remove('is-cooling');
+    dom.drawButtonLabel.textContent = t('draw');
+  }
+
   function resetGame() {
     if (!game) return;
+    clearDrawCooldown();
     game = State.reset(game);
     persistGame();
     render();
@@ -805,6 +834,7 @@
   }
 
   function confirmNewCards() {
+    clearDrawCooldown();
     game = null;
     pendingPdf = null;
     cardsPage = 0;
@@ -979,7 +1009,7 @@
 
     bindShortcut({
       drawButton: dom.drawButton,
-      canDraw: () => Boolean(game) && !pendingPdf,
+      canDraw: () => Boolean(game) && !pendingPdf && drawCooldown === null,
       draw: drawNumber,
     });
 
