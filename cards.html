@@ -287,21 +287,28 @@
       <div class="player-shell">
         <div class="player-join" id="player-join">
           <form class="player-form" id="player-form" novalidate>
-            <div class="player-fields">
+            <div class="player-step" id="player-step-code">
               <div class="field">
                 <label class="field-label" for="player-code" data-i18n="codeLabel">Codice partita</label>
-                <input class="player-input" id="player-code" name="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="00000001-3-5372155b" aria-describedby="player-code-hint">
+                <input class="player-input" id="player-code" name="code" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="next" placeholder="00000001-3-5372155b" aria-describedby="player-code-hint">
                 <p class="field-hint" id="player-code-hint" data-i18n="playerCodeHint">È stampato sul PDF, sotto ogni cartella.</p>
+              </div>
+            </div>
+            <div class="player-step" id="player-step-card" hidden>
+              <div class="player-step__code">
+                <span data-i18n="codeLabel">Codice partita</span>
+                <code id="player-join-code"></code>
+                <button class="text-button" type="button" id="player-code-change" data-i18n="playerCodeChange">Cambia codice</button>
               </div>
               <div class="field">
                 <label class="field-label" for="player-card-number" data-i18n="playerNumber">Numero della cartella</label>
-                <input class="player-input" id="player-card-number" name="card" type="number" inputmode="numeric" min="1" max="5000" step="1" aria-describedby="player-number-hint">
+                <input class="player-input" id="player-card-number" name="card" type="number" inputmode="numeric" enterkeyhint="go" min="1" max="5000" step="1" aria-describedby="player-number-hint">
                 <p class="field-hint" id="player-number-hint" data-i18n="playerNumberHint">È il numero stampato in alto sulla cartella.</p>
               </div>
             </div>
             <p class="field-error" id="player-error" role="alert" hidden></p>
             <p class="player-loading" id="player-loading" role="status" hidden></p>
-            <button class="btn-draw player-submit" type="submit" id="player-submit" data-i18n="playerSubmit">Apri la cartella</button>
+            <button class="btn-draw player-submit" type="submit" id="player-submit" data-i18n="playerContinue">Continua</button>
           </form>
           <div class="player-join__actions">
             <button class="text-button" type="button" id="player-organizer" data-i18n="playerOrganizer">Chiami tu i numeri? Apri il mazzo</button>
@@ -330,6 +337,13 @@
           </article>
 
           <div class="player-feedback">
+            <ol class="player-tiers" id="player-tiers" aria-hidden="true">
+              <li data-tier="ambo" data-reached="false" data-i18n="tierAmbo">Ambo</li>
+              <li data-tier="terna" data-reached="false" data-i18n="tierTerna">Terna</li>
+              <li data-tier="quaterna" data-reached="false" data-i18n="tierQuaterna">Quaterna</li>
+              <li data-tier="cinquina" data-reached="false" data-i18n="tierCinquina">Cinquina</li>
+              <li data-tier="bingo" data-reached="false" data-i18n="tierBingo">Bingo</li>
+            </ol>
             <div class="player-feedback__head">
               <p class="player-count">
                 <strong id="player-marked">0</strong><span class="player-count__total"> / 15</span>

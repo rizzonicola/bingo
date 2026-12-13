@@ -30,6 +30,13 @@
   const Pdf = globalThis.BingoPdf;
   const State = globalThis.BingoGameState;
   const Player = globalThis.BingoPlayer;
+  const TIER_COPY = {
+    ambo: 'tierAmbo',
+    terna: 'tierTerna',
+    quaterna: 'tierQuaterna',
+    cinquina: 'tierCinquina',
+    bingo: 'tierBingo',
+  };
 
   // The main board keeps its own key; the card game is a separate game.
   const STATE_KEY = 'bingo.cards.v1';
@@ -91,12 +98,15 @@
       playerSetupNote: 'Inserisci il codice partita e il numero della cartella per giocare dal browser, senza stampare.',
       playerOpen: 'Apri la tua cartella',
       playerTitle: 'La tua cartella',
-      playerIntro: 'Inserisci il codice partita e il numero della cartella.',
+      playerIntroCode: 'Inserisci il codice partita. Poi scegli il numero della cartella.',
+      playerIntroCard: 'Scegli il numero della cartella da giocare.',
       playerIntroActive: 'Tocca i numeri estratti per segnarli.',
       playerCodeHint: 'È stampato sul PDF, sotto ogni cartella.',
       playerNumber: 'Numero della cartella',
       playerNumberHint: 'È il numero stampato in alto sulla cartella.',
+      playerContinue: 'Continua',
       playerSubmit: 'Apri la cartella',
+      playerCodeChange: 'Cambia codice',
       playerOrganizer: 'Chiami tu? Apri il mazzo',
       playerBack: 'Torna alle cartelle',
       playerChange: 'Cambia cartella',
@@ -106,7 +116,7 @@
       playerCardFoot: '15 numeri da 1 a 90',
       playerMarkedLabel: 'segnati',
       playerHint: 'Tocca i numeri che escono.',
-      playerCinquina: rows => `Cinquina sulla riga ${joinList(rows, 'e')}.`,
+      playerTierLine: (tier, rows) => `${tier} sulla ${rows.length === 1 ? 'riga' : 'righe'} ${joinList(rows, 'e')}.`,
       playerBingo: 'Bingo!',
       playerClear: 'Azzera i segni',
       playerCleared: 'Segni azzerati.',
@@ -210,12 +220,15 @@
       playerSetupNote: 'Enter the game code and your card number to play in the browser, no printing needed.',
       playerOpen: 'Open your card',
       playerTitle: 'Your card',
-      playerIntro: 'Enter the game code and your card number.',
+      playerIntroCode: 'Enter the game code. Then choose your card number.',
+      playerIntroCard: 'Choose the card number to play.',
       playerIntroActive: 'Tap the numbers as they are called to mark them.',
       playerCodeHint: 'It is printed on the PDF, under each card.',
       playerNumber: 'Card number',
       playerNumberHint: 'It is the number printed at the top of the card.',
+      playerContinue: 'Continue',
       playerSubmit: 'Open the card',
+      playerCodeChange: 'Change code',
       playerOrganizer: 'Calling the numbers? Open the deck',
       playerBack: 'Back to cards',
       playerChange: 'Change card',
@@ -225,7 +238,7 @@
       playerCardFoot: '15 numbers from 1 to 90',
       playerMarkedLabel: 'marked',
       playerHint: 'Tap the numbers as they are called.',
-      playerCinquina: rows => `Line on row ${joinList(rows, 'and')}.`,
+      playerTierLine: (tier, rows) => `${tier} on ${rows.length === 1 ? 'row' : 'rows'} ${joinList(rows, 'and')}.`,
       playerBingo: 'Bingo!',
       playerClear: 'Clear marks',
       playerCleared: 'Marks cleared.',
@@ -329,12 +342,15 @@
       playerSetupNote: 'Saisissez le code de partie et le numéro de votre carte pour jouer dans le navigateur, sans imprimer.',
       playerOpen: 'Ouvrir votre carte',
       playerTitle: 'Votre carte',
-      playerIntro: 'Saisissez le code de partie et le numéro de votre carte.',
+      playerIntroCode: 'Saisissez le code de partie. Choisissez ensuite le numéro de votre carte.',
+      playerIntroCard: 'Choisissez le numéro de la carte à jouer.',
       playerIntroActive: 'Touchez les numéros tirés pour les marquer.',
       playerCodeHint: 'Il est imprimé sur le PDF, sous chaque carte.',
       playerNumber: 'Numéro de la carte',
       playerNumberHint: 'C’est le numéro imprimé en haut de la carte.',
+      playerContinue: 'Continuer',
       playerSubmit: 'Ouvrir la carte',
+      playerCodeChange: 'Changer de code',
       playerOrganizer: 'C’est vous qui tirez ? Ouvrir le jeu',
       playerBack: 'Retour aux cartes',
       playerChange: 'Changer de carte',
@@ -344,7 +360,7 @@
       playerCardFoot: '15 numéros de 1 à 90',
       playerMarkedLabel: 'marqués',
       playerHint: 'Touchez les numéros au fur et à mesure.',
-      playerCinquina: rows => `Ligne : rangée ${joinList(rows, 'et')}.`,
+      playerTierLine: (tier, rows) => `${tier} sur ${rows.length === 1 ? 'la rangée' : 'les rangées'} ${joinList(rows, 'et')}.`,
       playerBingo: 'Bingo !',
       playerClear: 'Effacer les marques',
       playerCleared: 'Marques effacées.',
@@ -420,6 +436,7 @@
   let copyStatusTimer = null;
   let playerMode = false;
   let player = null;
+  let playerStep = 'code';
   let playerBusy = false;
 
   const dom = {
@@ -460,7 +477,11 @@
     playerGame: document.getElementById('player-game'),
     playerForm: document.getElementById('player-form'),
     playerOption: document.getElementById('player-option'),
+    playerStepCode: document.getElementById('player-step-code'),
+    playerStepCard: document.getElementById('player-step-card'),
     playerCode: document.getElementById('player-code'),
+    playerJoinCode: document.getElementById('player-join-code'),
+    playerCodeChange: document.getElementById('player-code-change'),
     playerCardNumber: document.getElementById('player-card-number'),
     playerError: document.getElementById('player-error'),
     playerLoading: document.getElementById('player-loading'),
@@ -472,6 +493,7 @@
     playerCard: document.getElementById('player-card'),
     playerCardTitle: document.getElementById('player-card-title'),
     playerGrid: document.getElementById('player-grid'),
+    playerTiers: document.getElementById('player-tiers'),
     playerMarked: document.getElementById('player-marked'),
     playerMessage: document.getElementById('player-message'),
     playerProgressFill: document.getElementById('player-progress-fill'),
@@ -575,6 +597,10 @@
     return typeof value === 'function' ? value(...args) : value;
   }
 
+  function playerTierLabel(tier) {
+    return t(TIER_COPY[tier]);
+  }
+
   function neapolitanName(number) {
     return prefs.names ? (NAMES[number - 1] || '') : '';
   }
@@ -585,7 +611,11 @@
 
   function readUrlShare() {
     const params = new URLSearchParams(location.search);
-    return { code: params.get('seed') || '', card: params.get('card') || '' };
+    return {
+      code: params.get('seed') || '',
+      card: params.get('card') || '',
+      player: params.get('player') === '1',
+    };
   }
 
   function setUrlCode(code, card = '') {
@@ -594,6 +624,7 @@
     else url.searchParams.delete('seed');
     if (code && card) url.searchParams.set('card', String(card));
     else url.searchParams.delete('card');
+    if (!playerMode) url.searchParams.delete('player');
     try {
       history.replaceState(null, '', url);
     } catch (error) {
@@ -767,7 +798,7 @@
     dom.pageTitle.textContent = t(mode === 'player' ? 'playerTitle' : showSetup ? 'setupTitle' : 'gameTitle');
     dom.pageIntro.textContent = t(
       mode === 'player'
-        ? (player ? 'playerIntroActive' : 'playerIntro')
+        ? (player ? 'playerIntroActive' : playerStep === 'card' ? 'playerIntroCard' : 'playerIntroCode')
         : showSetup ? 'setupIntro' : 'gameIntro'
     );
     dom.shortcut.hidden = mode !== 'game';
@@ -799,6 +830,7 @@
     dom.playerJoin.hidden = active;
     dom.playerGame.hidden = !active;
     if (!active) {
+      renderPlayerJoinStep();
       updatePlayerRetention();
       return;
     }
@@ -809,6 +841,16 @@
     buildPlayerGrid();
     updatePlayerStatus();
     updatePlayerRetention();
+  }
+
+  function renderPlayerJoinStep() {
+    const cardStep = playerStep === 'card';
+    dom.playerStepCode.hidden = cardStep;
+    dom.playerStepCard.hidden = !cardStep;
+    dom.playerJoinCode.textContent = dom.playerCode.value.trim();
+    const label = cardStep ? 'playerSubmit' : 'playerContinue';
+    dom.playerSubmit.dataset.i18n = label;
+    dom.playerSubmit.textContent = t(label);
   }
 
   function buildPlayerGrid() {
@@ -842,18 +884,25 @@
   function updatePlayerStatus() {
     if (!player) return;
     const state = Player.progress(player.grid, player.marks);
+    const tiers = Player.tiers(player.grid, player.marks);
+    const tier = tiers.highest;
     const possible = Math.max(1, state.possible);
     dom.playerMarked.textContent = String(state.total);
     dom.playerProgressFill.style.width = `${(state.total / possible) * 100}%`;
     dom.playerClear.disabled = state.total === 0;
 
+    for (const chip of dom.playerTiers.children) {
+      const name = chip.dataset.tier;
+      chip.dataset.reached = String(name === 'bingo' ? tiers.bingo : tiers[name].length > 0);
+    }
+
     let message = t('playerHint');
-    if (state.bingo) message = t('playerBingo');
-    else if (state.cinquine.length) message = t('playerCinquina', state.cinquine);
+    if (tier === 'bingo') message = t('playerBingo');
+    else if (tier) message = t('playerTierLine', playerTierLabel(tier), tiers[tier]);
     dom.playerMessage.textContent = message;
-    dom.playerMessage.classList.toggle('is-cinquina', !state.bingo && state.cinquine.length > 0);
-    dom.playerMessage.classList.toggle('is-bingo', state.bingo);
-    dom.playerCard.classList.toggle('is-bingo', state.bingo);
+    dom.playerMessage.classList.toggle('is-tier', Boolean(tier) && tier !== 'bingo');
+    dom.playerMessage.classList.toggle('is-bingo', tier === 'bingo');
+    dom.playerCard.classList.toggle('is-bingo', tiers.bingo);
   }
 
   function updatePlayerRetention() {
@@ -868,8 +917,10 @@
     const button = dom.playerGrid.querySelector(`[data-number="${number}"]`);
     if (!button) return;
 
+    const before = Player.tiers(player.grid, player.marks).highest;
     player.marks = Player.toggle(player.marks, number);
     const marked = player.marks.includes(number);
+    const after = Player.tiers(player.grid, player.marks).highest;
     button.setAttribute('aria-pressed', String(marked));
     button.setAttribute('aria-label', t('playerCell', String(number), marked));
     if (marked) {
@@ -880,6 +931,13 @@
     }
     updatePlayerStatus();
     savePlayerMarks();
+    if (marked && after && after !== before) {
+      const chip = dom.playerTiers.querySelector(`[data-tier="${after}"]`);
+      chip.classList.remove('is-new');
+      void chip.offsetWidth;
+      chip.classList.add('is-new');
+      window.setTimeout(() => chip.classList.remove('is-new'), 300);
+    }
   }
 
   function clearPlayerMarks() {
@@ -947,6 +1005,11 @@
   }
 
   function showPlayerError(message, field) {
+    const targetStep = field === 'card' ? 'card' : 'code';
+    if (playerStep !== targetStep) {
+      playerStep = targetStep;
+      render();
+    }
     dom.playerError.textContent = message;
     dom.playerError.hidden = false;
     dom.playerCode.removeAttribute('aria-invalid');
@@ -966,6 +1029,7 @@
     dom.playerSubmit.disabled = active;
     dom.playerCode.disabled = active;
     dom.playerCardNumber.disabled = active;
+    dom.playerCodeChange.disabled = active;
     dom.playerOrganizer.disabled = active;
     dom.playerBack.disabled = active;
     dom.playerLoading.hidden = !active;
@@ -975,6 +1039,7 @@
   function openPlayerJoin() {
     playerMode = true;
     player = null;
+    playerStep = 'code';
     clearPlayerError();
     setPlayerBusy(false);
     if (game) dom.playerCode.value = gameCode();
@@ -982,12 +1047,13 @@
     const parsed = Cards.parseDeckCode(dom.playerCode.value.trim());
     if (parsed) dom.playerCardNumber.max = String(parsed.count);
     render();
-    (dom.playerCode.value ? dom.playerCardNumber : dom.playerCode).focus();
+    dom.playerCode.focus();
   }
 
   function leavePlayer() {
     playerMode = false;
     player = null;
+    playerStep = 'code';
     clearPlayerError();
     setPlayerBusy(false);
     setUrlCode(game ? gameCode() : '');
@@ -1003,6 +1069,7 @@
     const parsed = Cards.parseDeckCode(code);
     player = null;
     playerMode = true;
+    playerStep = 'card';
     clearPlayerError();
     setPlayerBusy(false);
     dom.playerCode.value = code;
@@ -1023,6 +1090,16 @@
       return;
     }
     dom.playerCardNumber.max = String(parsed.count);
+
+    if (playerStep === 'code') {
+      clearPlayerError();
+      playerStep = 'card';
+      setUrlCode(code);
+      render();
+      dom.playerCardNumber.focus();
+      return;
+    }
+
     const card = readPlayerCard(parsed.count);
     if (card === null) {
       showPlayerError(t('playerNumberError', formatNumber(parsed.count)), 'card');
@@ -1038,6 +1115,7 @@
     if (!parsed) {
       playerMode = true;
       player = null;
+      playerStep = 'code';
       render();
       showPlayerError(t('codeError'), 'code');
       return;
@@ -1048,6 +1126,7 @@
     if (card === null) {
       playerMode = true;
       player = null;
+      playerStep = 'card';
       render();
       showPlayerError(t('playerNumberError', formatNumber(parsed.count)), 'card');
       return;
@@ -1055,6 +1134,7 @@
 
     playerMode = true;
     player = null;
+    playerStep = 'card';
     render();
     setPlayerBusy(true, t('playerLoading'));
 
@@ -1062,6 +1142,7 @@
       await new Promise(resolve => setTimeout(resolve, 0));
       const cards = await Cards.generateAsync(parsed.count, { random: Cards.seededRandom(parsed.seed) });
       if (Cards.deckChecksum(cards) !== parsed.checksum) {
+        playerStep = 'code';
         setPlayerBusy(false);
         render();
         showPlayerError(t('codeError'), 'code');
@@ -1081,6 +1162,7 @@
       render();
       if (focus) dom.playerCard.focus();
     } catch (error) {
+      playerStep = 'code';
       setPlayerBusy(false);
       player = null;
       render();
@@ -1094,11 +1176,13 @@
     if (playerBusy) return;
     const code = dom.playerCode.value.trim();
     if (!Cards.parseDeckCode(code)) {
+      playerStep = 'code';
       showPlayerError(t('codeError'), 'code');
       return;
     }
     playerMode = false;
     player = null;
+    playerStep = 'code';
     clearPlayerError();
     dom.codeInput.value = code;
     render();
@@ -1106,7 +1190,30 @@
   }
 
   function loadUrlShare() {
-    const { code, card } = readUrlShare();
+    const { code, card, player: playerParam } = readUrlShare();
+
+    if (playerParam) {
+      playerMode = true;
+      player = null;
+      playerStep = 'code';
+      dom.codeInput.value = code;
+      dom.playerCode.value = code;
+      const parsed = code ? Cards.parseDeckCode(code) : null;
+      if (parsed) {
+        playerStep = 'card';
+        dom.playerCardNumber.max = String(parsed.count);
+        if (card) dom.playerCardNumber.value = card;
+      }
+      render();
+      if (!code) return;
+      if (!parsed) {
+        showPlayerError(t('codeError'), 'code');
+        return;
+      }
+      if (card) openPlayerCard(code, card, { focus: false });
+      return;
+    }
+
     if (!code) return;
     dom.codeInput.value = code;
     dom.playerCode.value = code;
@@ -1115,18 +1222,16 @@
 
     playerMode = true;
     player = null;
+    const parsed = Cards.parseDeckCode(code);
+    playerStep = parsed ? 'card' : 'code';
+    if (parsed) dom.playerCardNumber.max = String(parsed.count);
     render();
     if (card) {
       dom.playerCardNumber.value = card;
       openPlayerCard(code, card, { focus: false });
       return;
     }
-    const parsed = Cards.parseDeckCode(code);
-    if (!parsed) {
-      showPlayerError(t('codeError'), 'code');
-      return;
-    }
-    dom.playerCardNumber.max = String(parsed.count);
+    if (!parsed) showPlayerError(t('codeError'), 'code');
   }
 
   function updateLatestPrizes(animate) {
@@ -1650,6 +1755,14 @@
     });
     dom.playerCode.addEventListener('input', clearPlayerError);
     dom.playerCardNumber.addEventListener('input', clearPlayerError);
+    dom.playerCodeChange.addEventListener('click', () => {
+      playerStep = 'code';
+      dom.playerCardNumber.value = '';
+      clearPlayerError();
+      render();
+      dom.playerCode.focus();
+      dom.playerCode.select();
+    });
     dom.gameCodeLink.addEventListener('click', copyPlayerLink);
     dom.cardCount.addEventListener('input', () => {
       clearSetupError();

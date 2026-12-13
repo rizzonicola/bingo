@@ -29,8 +29,8 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 - Da 1 a 5.000 cartelle numerate, tre per pagina A4, con un PDF scaricato direttamente (senza dialogo di stampa).
 - Generazione a blocchi con avanzamento visibile; quando il PDF è pronto compare il pulsante per scaricarlo e iniziare la partita.
 - Ripresa delle stesse cartelle caricando un PDF creato da questa pagina o incollando il codice partita stampato sul PDF: il PDF contiene il seme del mazzo, quindi le stesse cartelle vengono rigenerate e verificate con un checksum anche dopo aver svuotato il browser o su un altro dispositivo.
-- URL condivisibile: il codice partita viaggia in `?seed=`, così lo stesso mazzo si riapre o si passa a un altro dispositivo senza PDF. Con `?card=` il link apre direttamente la cartella del giocatore.
-- I giocatori aprono il link ricevuto oppure inseriscono codice partita e numero della cartella: la cartella appare nel browser, senza stampa. I numeri si segnano con un tocco e i segni restano sul dispositivo per 3 giorni di inattività, poi vengono eliminati.
+- URL condivisibile: il codice partita viaggia in `?seed=`, così lo stesso mazzo si riapre o si passa a un altro dispositivo senza PDF. Con `?seed=` il giocatore inserisce solo il numero; con `?card=` la cartella si apre direttamente. `?player=1` forza l'ingresso giocatore anche se sul dispositivo c'è una partita dell'organizzatore.
+- I giocatori aprono il link ricevuto oppure usano il pulsante "Gioca" nella pagina principale: prima il codice partita, poi il numero della cartella. La cartella appare nel browser, senza stampa. I numeri si segnano con un tocco; una fila di chip tiene visibili ambo, terna, quaterna, cinquina e bingo raggiunti, e i segni restano sul dispositivo per 3 giorni di inattività, poi vengono eliminati.
 - Il codice partita resta visibile sopra la partita, anche tornando dal tabellone, con un pulsante per copiarlo.
 - Quattro temi di stampa: Classico, Natale, Crema e Bianco e nero.
 - Ultimi 12 numeri estratti sotto il tabellone, come nella modalità principale.
@@ -58,7 +58,7 @@ assets/copy.js        testi condivisi tra tabellone e cartelle
 assets/common.js      costanti, preferenze, lingua, tema, dialoghi e storage
 assets/board-ui.js    tabellone, ultimo numero, conteggi e cronologia
 assets/game-state.js  stato puro delle cartelle: caricamento, estrazione, premi, intervalli
-assets/player-state.js stato temporaneo della cartella digitale: segni, scadenza, avanzamento
+assets/player-state.js stato temporaneo della cartella digitale: segni, scadenza, avanzamento, traguardi
 assets/app.js         solo logica del tabellone
 assets/cartelle.js    setup, PDF, drawer e cartella del giocatore
 assets/names.js       nomi napoletani condivisi

@@ -39,6 +39,28 @@ test('progress counts rows, cinquine, and bingo', () => {
   assert.equal(partial.total, 1);
 });
 
+test('tiers reports the highest milestone and its rows', () => {
+  const row = GRID[0].filter(value => value !== null);
+  const secondRow = GRID[1].filter(value => value !== null);
+
+  const empty = Player.tiers(GRID, []);
+  assert.equal(empty.highest, '');
+  assert.deepEqual(empty.ambo, []);
+  assert.deepEqual(empty.cinquina, []);
+  assert.equal(empty.bingo, false);
+
+  assert.equal(Player.tiers(GRID, row.slice(0, 2)).highest, 'ambo');
+  assert.equal(Player.tiers(GRID, row.slice(0, 3)).highest, 'terna');
+  assert.equal(Player.tiers(GRID, row.slice(0, 4)).highest, 'quaterna');
+  assert.equal(Player.tiers(GRID, row).highest, 'cinquina');
+  assert.deepEqual(Player.tiers(GRID, secondRow.slice(0, 2)).ambo, [2]);
+
+  const full = Player.tiers(GRID, NUMBERS);
+  assert.deepEqual(full.cinquina, [1, 2, 3]);
+  assert.equal(full.bingo, true);
+  assert.equal(full.highest, 'bingo');
+});
+
 test('load reads marks for the card and drops holes and junk', () => {
   const store = {
     [Player.entryKey(CODE, 2)]: { marks: [NUMBERS[0], 999, null, NUMBERS[1], NUMBERS[0]], savedAt: NOW },
