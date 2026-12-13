@@ -8,6 +8,7 @@
 
   function createGame(cards, printTheme, seed, printLang = 'it') {
     if (!Cards.isSeed(seed)) throw new Error('Invalid seed.');
+    if (!Cards.validateDeck(cards)) throw new Error('Invalid deck.');
     return {
       cards,
       printTheme,
@@ -21,17 +22,7 @@
   }
 
   function loadGame(stored, defaultTheme) {
-    if (!stored || !Cards.isSeed(stored.seed) || !Array.isArray(stored.cards) || stored.cards.length < Cards.MIN_CARDS || stored.cards.length > Cards.MAX_CARDS) {
-      return null;
-    }
-
-    const signatures = new Set();
-    for (const card of stored.cards) {
-      if (!Cards.validateCard(card)) return null;
-      const signature = Cards.gridSignature(card);
-      if (signatures.has(signature)) return null;
-      signatures.add(signature);
-    }
+    if (!stored || !Cards.isSeed(stored.seed) || !Cards.validateDeck(stored.cards)) return null;
 
     const drawn = sanitizeDrawn(stored.drawn);
     const drawnSet = new Set(drawn);

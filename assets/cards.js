@@ -43,7 +43,7 @@
     return Math.floor(Math.random() * 0x100000000).toString(16).padStart(SEED_LENGTH, '0');
   }
 
-  // The deck format depends on this sequence: see BINGO-SEED-1 in pdf.js before changing it.
+  // The deck format depends on this sequence: see the versioned seed marker in pdf.js before changing it.
   function seededRandom(seed) {
     if (!isSeed(seed)) throw new Error('Invalid seed.');
     let state = parseInt(seed, 16) >>> 0;
@@ -197,6 +197,19 @@
     return grid.map(row => row.map(value => value === null ? '' : String(value)).join(',')).join('|');
   }
 
+  function validateDeck(cards) {
+    if (!Array.isArray(cards) || cards.length < MIN_CARDS || cards.length > MAX_CARDS) return false;
+    const signatures = new Set();
+    for (const card of cards) {
+      if (!validateCard(card)) return false;
+      const signature = gridSignature(card);
+      if (signatures.has(signature)) return false;
+      signatures.add(signature);
+    }
+    return true;
+  }
+
+  // FNV-1a over the card signatures: an integrity check, not a signature.
   function deckChecksum(cards) {
     let hash = 0x811c9dc5;
     for (const card of cards) {
@@ -262,6 +275,7 @@
     generate,
     generateAsync,
     validateCard,
+    validateDeck,
     gridSignature,
     deckChecksum,
     deckCode,

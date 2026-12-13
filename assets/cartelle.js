@@ -835,7 +835,6 @@
 
     game = null;
     pendingPdf = null;
-    clearStoredGame();
     render();
     loadCode(code);
   }

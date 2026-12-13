@@ -83,6 +83,7 @@ test('loadGame accepts decks above the old cap and rejects decks above MAX_CARDS
 test('createGame requires a seed and stores the print language', () => {
   assert.throws(() => State.createGame([CARD], 'classico'), /Invalid seed/);
   assert.throws(() => State.createGame([CARD], 'classico', 'nope'), /Invalid seed/);
+  assert.throws(() => State.createGame([CARD, CARD], 'classico', SEED), /Invalid deck/);
   const game = State.createGame([CARD], 'classico', SEED, 'fr');
   assert.equal(game.seed, SEED);
   assert.equal(game.printLang, 'fr');
@@ -138,7 +139,7 @@ test('toggleCard disables and re-enables a card, syncing seen on enable', () => 
 });
 
 test('applyRange parses, disables, re-enables, and rejects invalid input', () => {
-  const start = State.createGame([CARD, CARD, CARD, CARD, CARD], 'classico', SEED);
+  const start = State.createGame(Cards.generate(5, seeded(42)), 'classico', SEED);
 
   const disabled = State.applyRange(start, 'disable', '2-3, 5');
   assert.deepEqual(disabled.numbers, [2, 3, 5]);
@@ -150,10 +151,11 @@ test('applyRange parses, disables, re-enables, and rejects invalid input', () =>
   assert.equal(invalid.changed, false);
   assert.equal(invalid.game, start);
 
+  const number = start.cards[1][0].find(value => value !== null);
   const drawn = {
     ...disabled.game,
-    drawn: [3],
-    seen: Prizes.syncSeen(disabled.game.seen, 2, CARD, new Set([3])),
+    drawn: [number],
+    seen: Prizes.syncSeen(disabled.game.seen, 2, start.cards[1], new Set([number])),
   };
   const enabled = State.applyRange(drawn, 'enable', '2-3');
   assert.deepEqual(enabled.game.disabled, [5]);

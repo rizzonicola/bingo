@@ -93,6 +93,19 @@ test('builds and parses a deck code', () => {
   assert.equal(Cards.parseDeckCode('1234abcd-3-nope'), null);
 });
 
+test('validates whole decks and rejects duplicates', () => {
+  const deck = Cards.generate(3, Cards.seededRandom('1234abcd'));
+  assert.equal(Cards.validateDeck(deck), true);
+  assert.equal(Cards.validateDeck([deck[0]]), true);
+  assert.equal(Cards.validateDeck([deck[0], deck[0]]), false);
+  assert.equal(Cards.validateDeck([]), false);
+  assert.equal(Cards.validateDeck(new Array(Cards.MAX_CARDS + 1).fill(deck[0])), false);
+
+  const broken = deck[0].map(row => row.slice());
+  broken[0][0] = 10;
+  assert.equal(Cards.validateDeck([broken]), false);
+});
+
 test('pins the v1 generator and checksum for a known seed', () => {
   const deck = Cards.generate(2, Cards.seededRandom('00000001'));
   assert.equal(Cards.gridSignature(deck[0]), ',12,20,35,,,,78,84|8,17,22,,,58,,,86|,,25,,42,,63,79,87');

@@ -60,6 +60,9 @@ test('localizes labels and metadata', () => {
   const french = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'fr' });
   assert.ok(french.includes('(Carte 1) Tj'));
   assert.ok(french.includes('(Bingo - 5 cartes)'));
+  assert.equal(Pdf.pdfTitle(3, '__proto__'), 'Bingo - 3 cartelle');
+  const fallback = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: '__proto__' });
+  assert.equal(fallback, Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' }));
 });
 
 test('is deterministic', () => {
@@ -78,11 +81,12 @@ test('rejects invalid cards, seeds, and duplicate decks', () => {
   const invalid = cards.map(card => card.map(row => row.slice()));
   const row = invalid[0];
   row[row.findIndex(value => value !== null)] = null;
-  assert.throws(() => Pdf.buildPdf({ cards: [invalid[0]], seed: SEED, theme: 'classico', lang: 'it' }), /Invalid card/);
-  assert.throws(() => Pdf.buildPdf({ cards: [cards[0], cards[0]], seed: SEED, theme: 'classico', lang: 'it' }), /Duplicate card/);
+  assert.throws(() => Pdf.buildPdf({ cards: [invalid[0]], seed: SEED, theme: 'classico', lang: 'it' }), /Invalid deck/);
+  assert.throws(() => Pdf.buildPdf({ cards: [cards[0], cards[0]], seed: SEED, theme: 'classico', lang: 'it' }), /Invalid deck/);
   assert.throws(() => Pdf.buildPdf({ cards: [], seed: SEED, theme: 'classico', lang: 'it' }), /1 to 5000/);
   assert.throws(() => Pdf.buildPdf({ cards: new Array(5001), seed: SEED, theme: 'classico', lang: 'it' }), /1 to 5000/);
   assert.throws(() => Pdf.buildPdf({ cards, seed: 'nope', theme: 'classico', lang: 'it' }), /Invalid seed/);
+  assert.throws(() => Pdf.buildPdf({ cards, seed: '0000000a', theme: 'classico', lang: 'it' }), /Seed does not match cards/);
 });
 
 test('builds decks above the old 100-card cap', () => {
@@ -103,6 +107,7 @@ test('embeds a seed that round-trips through parseDeck', () => {
   assert.equal(deck.theme, 'natale');
   assert.equal(deck.seed, SEED);
   assert.equal(deck.lang, 'en');
+  assert.equal(Pdf.parseDeck(pdf.replace('"lang":"en"', '"lang":"__proto__"')).lang, 'it');
 });
 
 test('parseDeck rejects missing, malformed, and tampered seeds', () => {

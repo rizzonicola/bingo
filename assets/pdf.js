@@ -54,6 +54,7 @@
   };
 
   const THEME_IDS = Object.keys(THEMES);
+  // Keep labels ASCII: stream lengths and xref offsets use JS string length, while the download is UTF-8.
   const LABELS = {
     it: { card: 'Cartella', title: 'cartelle' },
     en: { card: 'Card', title: 'cards' },
@@ -63,7 +64,12 @@
   const HEADER_RIGHT_WIDTH = { Helvetica: 2557, 'Helvetica-Bold': 2833 };
   // v1 is frozen: the PDF carries only the seed, so this sequence and the checksum must rebuild the same deck forever.
   const DECK_VERSION = 1;
-  const SEED_MARKER = 'BINGO-SEED-1:';
+  const SEED_MARKER = `BINGO-SEED-${DECK_VERSION}:`;
+  const LANGUAGES = Object.keys(LABELS);
+
+  function resolveLang(value) {
+    return LANGUAGES.includes(value) ? value : 'it';
+  }
 
   function buildPdf({ cards, seed, theme, lang }) {
     const Cards = root.BingoCards;
@@ -71,22 +77,19 @@
     if (!Array.isArray(cards) || cards.length < Cards.MIN_CARDS || cards.length > Cards.MAX_CARDS) {
       throw new Error(`A deck must contain ${Cards.MIN_CARDS} to ${Cards.MAX_CARDS} cards.`);
     }
+    if (!Cards.validateDeck(cards)) throw new Error('Invalid deck.');
+    if (!Cards.isSeed(seed)) throw new Error('Invalid seed.');
 
-    const signatures = new Set();
-    for (const card of cards) {
-      if (!Cards.validateCard(card)) throw new Error('Invalid card.');
-      const signature = Cards.gridSignature(card);
-      if (signatures.has(signature)) throw new Error('Duplicate card.');
-      signatures.add(signature);
+    const checksum = Cards.deckChecksum(cards);
+    if (Cards.deckChecksum(Cards.generate(cards.length, Cards.seededRandom(seed))) !== checksum) {
+      throw new Error('Seed does not match cards.');
     }
 
-    if (!Cards.isSeed(seed)) throw new Error('Invalid seed.');
-    const code = LABELS[lang] ? lang : 'it';
+    const code = resolveLang(lang);
     const labels = LABELS[code];
     const themeId = THEME_IDS.includes(theme) ? theme : 'classico';
     const palette = THEMES[themeId];
     const pageCount = Math.ceil(cards.length / CARDS_PER_PAGE);
-    const checksum = Cards.deckChecksum(cards);
     const deckCode = Cards.deckCode(seed, cards);
 
     const objects = [];
@@ -221,8 +224,7 @@
   }
 
   function pdfTitle(count, lang) {
-    const code = LABELS[lang] ? lang : 'it';
-    return `Bingo - ${count} ${LABELS[code].title}`;
+    return `Bingo - ${count} ${LABELS[resolveLang(lang)].title}`;
   }
 
   function pdfFilename(count) {
@@ -261,7 +263,7 @@
       cards,
       theme: THEME_IDS.includes(data.theme) ? data.theme : 'classico',
       seed: data.seed,
-      lang: LABELS[data.lang] ? data.lang : 'it',
+      lang: resolveLang(data.lang),
     };
   }
 
