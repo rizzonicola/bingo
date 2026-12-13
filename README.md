@@ -2,7 +2,7 @@
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0)
 
-Tabellone digitale da 1 a 90 per una serata di bingo in famiglia o con amici. Estrae un numero alla volta, tiene l'ultimo in grande e mostra sempre tutti i numeri già usciti. La modalità Cartelle aggiunge cartelle numerate da stampare e il conteggio dei premi sulle cartelle attive.
+Tabellone digitale da 1 a 90 per una serata di bingo in famiglia o con amici. Estrae un numero alla volta, tiene l'ultimo in grande e mostra sempre tutti i numeri già usciti. La modalità Cartelle aggiunge cartelle numerate da stampare, il conteggio dei premi sulle cartelle attive e una cartella digitale da giocare dal browser con il codice partita.
 
 Apri `index.html` in un browser, oppure servi la cartella con un server statico:
 
@@ -29,14 +29,15 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 - Da 1 a 5.000 cartelle numerate, tre per pagina A4, con un PDF scaricato direttamente (senza dialogo di stampa).
 - Generazione a blocchi con avanzamento visibile; quando il PDF è pronto compare il pulsante per scaricarlo e iniziare la partita.
 - Ripresa delle stesse cartelle caricando un PDF creato da questa pagina o incollando il codice partita stampato sul PDF: il PDF contiene il seme del mazzo, quindi le stesse cartelle vengono rigenerate e verificate con un checksum anche dopo aver svuotato il browser o su un altro dispositivo.
-- URL condivisibile: il codice partita viaggia in `?seed=`, così lo stesso mazzo si riapre o si passa a un altro dispositivo senza PDF.
+- URL condivisibile: il codice partita viaggia in `?seed=`, così lo stesso mazzo si riapre o si passa a un altro dispositivo senza PDF. Con `?card=` il link apre direttamente la cartella del giocatore.
+- I giocatori aprono il link ricevuto oppure inseriscono codice partita e numero della cartella: la cartella appare nel browser, senza stampa. I numeri si segnano con un tocco e i segni restano sul dispositivo per 3 giorni di inattività, poi vengono eliminati.
 - Il codice partita resta visibile sopra la partita, anche tornando dal tabellone, con un pulsante per copiarlo.
 - Quattro temi di stampa: Classico, Natale, Crema e Bianco e nero.
 - Ultimi 12 numeri estratti sotto il tabellone, come nella modalità principale.
 - Ambo, terna, quaterna, cinquina e bingo cercati solo sulle cartelle attive e assegnati una volta sola, alla prima estrazione che li raggiunge; tutte le cartelle che lo raggiungono in quella estrazione vengono annunciate.
 - Cartelle non distribuite disattivabili una per una o per intervalli come `8-20, 27`; non generano premi. Il gestore mostra 200 cartelle per pagina.
 - Riaprire una cartella non ripete i premi già passati; "Nuove cartelle" azzera la partita e torna ai valori iniziali.
-- Partita delle cartelle salvata separatamente dal tabellone.
+- Partita delle cartelle salvata separatamente dal tabellone; i segni della cartella digitale usano una chiave propria e scadono.
 
 ### Comune
 
@@ -44,7 +45,7 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 - Colore: sistema, chiaro, scuro, Natale, Crema, Rosso. Le tre varianti natalizie aggiungono pino, oro, crema, rosso e piccoli dettagli illustrati, senza cambiare gerarchia né struttura.
 - Funziona senza build, senza framework e senza dipendenze esterne. Il font Gabarito è self-hosted con licenza OFL.
 
-I suoni, gli account, il multiplayer e le cartelle digitali da giocare sullo schermo restano fuori dal perimetro, documentato in `PRODUCT.md`.
+I suoni, gli account, il multiplayer e la sincronizzazione tra dispositivi restano fuori dal perimetro, documentato in `PRODUCT.md`.
 
 ## Struttura
 
@@ -57,8 +58,9 @@ assets/copy.js        testi condivisi tra tabellone e cartelle
 assets/common.js      costanti, preferenze, lingua, tema, dialoghi e storage
 assets/board-ui.js    tabellone, ultimo numero, conteggi e cronologia
 assets/game-state.js  stato puro delle cartelle: caricamento, estrazione, premi, intervalli
+assets/player-state.js stato temporaneo della cartella digitale: segni, scadenza, avanzamento
 assets/app.js         solo logica del tabellone
-assets/cartelle.js    setup, PDF e drawer delle cartelle
+assets/cartelle.js    setup, PDF, drawer e cartella del giocatore
 assets/names.js       nomi napoletani condivisi
 assets/core.js        generazione deterministica dal seme, checksum, validazione e codici
 assets/prizes.js      soglie dei premi e sincronizzazione silenziosa
@@ -78,11 +80,11 @@ PRODUCT.md            verità di prodotto e assunzioni
 DESIGN.md             sistema visivo e regole di interfaccia
 ```
 
-Lo stato del tabellone è in `tombola.state.v1`; quello delle cartelle in `bingo.cards.v1`. Le preferenze sono in `tombola.prefs.v1`. Le chiavi del tabellone conservano il vecchio nome per non perdere le partite già salvate; le due partite sono indipendenti.
+Lo stato del tabellone è in `tombola.state.v1`; quello delle cartelle in `bingo.cards.v1`. Le preferenze sono in `tombola.prefs.v1`. I segni della cartella digitale sono in `bingo.player.v1` e scadono dopo 3 giorni di inattività. Le chiavi del tabellone conservano il vecchio nome per non perdere le partite già salvate; le partite sono indipendenti.
 
 ## Test
 
-I moduli puri (`core.js`, `prizes.js`, `pdf.js`, `game-state.js`) si provano senza browser:
+I moduli puri (`core.js`, `prizes.js`, `pdf.js`, `game-state.js`, `player-state.js`) si provano senza browser:
 
 ```sh
 node --test tests/*.test.mjs

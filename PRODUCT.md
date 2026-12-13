@@ -12,20 +12,21 @@ delegated: static HTML, CSS and JavaScript, no build step and no runtime depende
 
 ## Users
 
-Chi organizza una serata di bingo in famiglia o con amici: tiene il portatile o il tablet sul tavolo, davanti ai giocatori, e chiama i numeri uno alla volta. I giocatori guardano lo schermo da una certa distanza e devono riconoscere subito l'ultimo numero uscito e quelli già estratti. Chi usa le cartelle stampate ha bisogno anche di generarle, distribuirle e sapere quali hanno vinto.
+Chi organizza una serata di bingo in famiglia o con amici: tiene il portatile o il tablet sul tavolo, davanti ai giocatori, e chiama i numeri uno alla volta. I giocatori guardano lo schermo da una certa distanza e devono riconoscere subito l'ultimo numero uscito e quelli già estratti. Chi usa le cartelle stampate ha bisogno anche di generarle, distribuirle e sapere quali hanno vinto. Chi gioca da un telefono riceve un link, apre la propria cartella e segna i numeri senza stampare nulla.
 
 ## Product Purpose
 
-Sostituire il sacchetto e le palline con un tabellone digitale leggibile da lontano: estrarre i 90 numeri senza ripetizioni, mostrare l'ultimo estratto in grande, tenere traccia di tutti quelli usciti e conservare la partita se la pagina viene ricaricata. Per chi gioca con le cartelle, generare un PDF A4 da stampare e seguire ambo, terna, quaterna, cinquina e bingo sulle cartelle attive.
+Sostituire il sacchetto e le palline con un tabellone digitale leggibile da lontano: estrarre i 90 numeri senza ripetizioni, mostrare l'ultimo estratto in grande, tenere traccia di tutti quelli usciti e conservare la partita se la pagina viene ricaricata. Per chi gioca con le cartelle, generare un PDF A4 da stampare e seguire ambo, terna, quaterna, cinquina e bingo sulle cartelle attive. Per chi preferisce lo schermo, aprire una singola cartella dal codice partita e segnarla sul telefono.
 
 ## Positioning
 
-Nessuna registrazione, nessun contorno da sala da gioco: due schermate pulite, pensate per essere proiettate o guardate insieme. Il tabellone mette l'ultima estrazione davanti a tutto; la modalità cartelle aggiunge il PDF da stampare e i premi, senza trasformare il gioco in una piattaforma.
+Nessuna registrazione, nessun contorno da sala da gioco: due schermate pulite, pensate per essere proiettate o guardate insieme. Il tabellone mette l'ultima estrazione davanti a tutto; la modalità cartelle aggiunge il PDF da stampare, la cartella digitale e i premi, senza trasformare il gioco in una piattaforma.
 
 ## Operating Context
 
 - La pagina viene aperta prima dell'inizio della partita, spesso in penombra, su uno schermo condiviso.
 - Con le cartelle stampate, la preparazione avviene prima: si sceglie il numero, si scarica il PDF, si stampa e si distribuisce. Poi si apre la stessa schermata per chiamare i numeri.
+- Chi gioca in digitale apre il link ricevuto sul telefono, inserisce solo il numero della cartella e tiene il dispositivo in mano per tutta la serata.
 - Si estrae un numero alla volta, con una pausa di 1 secondo tra un'estrazione e l'altra che lascia leggere il numero ed evita i doppi tocchi.
 - Un tocco o la barra spaziatrice devono bastare: chi conduce la partita non vuole cercare comandi.
 - La partita può durare a lungo e la pagina può essere ricaricata; lo stato resta sul dispositivo, separato tra tabellone e cartelle.
@@ -38,16 +39,17 @@ Nessuna registrazione, nessun contorno da sala da gioco: due schermate pulite, p
 - Barra spaziatrice come scorciatoia per estrarre, con rispetto delle impostazioni di movimento del sistema.
 - Azzeramento della partita protetto da una conferma.
 - Modalità cartelle separata: da 1 a 5.000 cartelle numerate, tre per pagina A4, generate con avanzamento visibile e scaricate con un pulsante esplicito senza passare dal dialogo di stampa. Ogni mazzo nasce da un seme: un PDF creato dalla pagina può essere ricaricato, oppure il codice partita stampato sul PDF può essere incollato per rigenerare esattamente le stesse cartelle. Lo stesso codice si può passare nell'URL con `?seed=`. Il codice resta visibile durante la partita e si copia con un pulsante.
+- Link giocatore: l'organizzatore copia un link con il codice partita; chi lo apre inserisce solo il numero della cartella. In alternativa, dalla pagina base si inseriscono codice e numero. La cartella digitale mostra 15 numeri su tre righe, si segna con un tocco e aggiorna conteggio e cinquina/bingo. I segni restano sul dispositivo per 3 giorni di inattività, poi vengono eliminati.
 - Quattro temi di stampa: Classico, Natale, Crema e Bianco e nero.
 - Ultimi 12 numeri estratti sotto il tabellone anche nella modalità cartelle, con gli stessi chip della modalità principale.
 - Premi cercati solo sulle cartelle attive: ambo, terna, quaterna, cinquina e bingo, annunciati con i numeri delle cartelle. Ogni livello si assegna una volta sola, alla prima estrazione che lo raggiunge. Le cartelle non distribuite si disattivano una per una o per intervalli come `8-20, 27`, e non generano premi.
 - Riaprire una cartella non ripete i premi già passati: la sincronizzazione è silenziosa. "Nuove cartelle" azzera la partita e torna ai valori iniziali.
-- Stato della partita e preferenze salvati in `localStorage`, con degradazione silenziosa se lo storage non è disponibile. La partita delle cartelle usa una chiave separata da quella del tabellone.
+- Stato della partita e preferenze salvati in `localStorage`, con degradazione silenziosa se lo storage non è disponibile. La partita delle cartelle usa una chiave separata da quella del tabellone; i segni della cartella digitale ne usano una terza, con scadenza.
 - Nessun cookie proprio, analytics, tracker o chiamata di rete dell'app; l'informativa privacy è in `privacy.html` e descrive anche il trattamento tecnico dell'hosting Cloudflare Pages.
 - Lingua: italiano (predefinito), sistema, inglese, francese. Con "sistema" la lingua segue quella del browser; se non è una delle tre, si usa l'inglese.
 - Nomi napoletani: interruttore nelle impostazioni, spento di default. Quando è acceso, il nome tradizionale compare sotto l'ultimo numero e nelle etichette di tabellone e cronologia.
 - Colore: sistema (predefinito), chiaro, scuro, Natale, Crema, Rosso. Con "sistema" il tema segue `prefers-color-scheme`; le tre varianti natalizie sono temi dedicati e restano stabili al cambio di tema di sistema.
-- Il tabellone principale non emette verdetti: i premi appartengono solo alla modalità cartelle. Suoni, account, multiplayer e cartelle digitali da giocare sullo schermo non fanno parte di questa versione.
+- Il tabellone principale non emette verdetti: i premi appartengono solo alla modalità cartelle. Suoni, account, multiplayer e sincronizzazione tra dispositivi non fanno parte di questa versione.
 
 ## Brand Commitments
 
