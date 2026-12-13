@@ -116,7 +116,9 @@
       playerCardFoot: '15 numeri da 1 a 90',
       playerMarkedLabel: 'segnati',
       playerHint: 'Tocca i numeri che escono.',
-      playerTierLine: (tier, rows) => `${tier} sulla ${rows.length === 1 ? 'riga' : 'righe'} ${joinList(rows, 'e')}.`,
+      playerTierLine: (tier, rows) => rows.length === 1
+        ? `${tier} sulla riga ${rows[0]}.`
+        : `${tier} sulle righe ${joinList(rows, 'e')}.`,
       playerBingo: 'Bingo!',
       playerClear: 'Azzera i segni',
       playerCleared: 'Segni azzerati.',
