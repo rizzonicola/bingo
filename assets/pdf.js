@@ -61,8 +61,11 @@
   };
   const DIGIT_WIDTH = 556;
   const HEADER_RIGHT_WIDTH = { Helvetica: 2557, 'Helvetica-Bold': 2833 };
+  // v1 is frozen: the PDF carries only the seed, so this sequence and the checksum must rebuild the same deck forever.
+  const DECK_VERSION = 1;
+  const SEED_MARKER = 'BINGO-SEED-1:';
 
-  function buildPdf({ cards, theme, lang }) {
+  function buildPdf({ cards, seed, theme, lang }) {
     const Cards = root.BingoCards;
     if (!Cards) throw new Error('Card module is unavailable.');
     if (!Array.isArray(cards) || cards.length < Cards.MIN_CARDS || cards.length > Cards.MAX_CARDS) {
@@ -77,11 +80,14 @@
       signatures.add(signature);
     }
 
+    if (!Cards.isSeed(seed)) throw new Error('Invalid seed.');
     const code = LABELS[lang] ? lang : 'it';
     const labels = LABELS[code];
     const themeId = THEME_IDS.includes(theme) ? theme : 'classico';
     const palette = THEMES[themeId];
     const pageCount = Math.ceil(cards.length / CARDS_PER_PAGE);
+    const checksum = Cards.deckChecksum(cards);
+    const deckCode = Cards.deckCode(seed, cards);
 
     const objects = [];
     const add = body => {
@@ -93,12 +99,23 @@
     add('');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-    add(`<< /Title (${pdfString(pdfTitle(cards.length, code))}) /Author (Bingo) /Producer (Bingo) >>`);
+    add(`<< /Title (${pdfString(pdfTitle(cards.length, code))}) /Author (Bingo) /Producer (Bingo) /Subject (Bingo deck ${pdfString(deckCode)}) >>`);
+
+    const payload = SEED_MARKER + JSON.stringify({
+      v: DECK_VERSION,
+      seed,
+      count: cards.length,
+      theme: themeId,
+      lang: code,
+      checksum,
+    });
+    const seedNumber = add(`<< /Length ${payload.length} >>\nstream\n${payload}\nendstream`);
+    objects[0] = `<< /Type /Catalog /Pages 2 0 R /BingoSeed ${seedNumber} 0 R >>`;
 
     const kids = [];
     for (let page = 0; page < pageCount; page += 1) {
       const pageCards = cards.slice(page * CARDS_PER_PAGE, (page + 1) * CARDS_PER_PAGE);
-      const content = pageContent(pageCards, page * CARDS_PER_PAGE, labels, palette);
+      const content = pageContent(pageCards, page * CARDS_PER_PAGE, labels, palette, deckCode);
       const contentNumber = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
       const pageNumber = add(
         `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
@@ -130,7 +147,7 @@
     return parts.join('');
   }
 
-  function pageContent(cards, startIndex, labels, palette) {
+  function pageContent(cards, startIndex, labels, palette, deckCode) {
     const lines = ['q'];
 
     cards.forEach((card, index) => {
@@ -178,7 +195,7 @@
         });
       });
 
-      lines.push(text('/F1 7.5 Tf', palette.numberInk, MARGIN + 14, bottom + 6.5, 'Bingo / 1-90'));
+      lines.push(text('/F1 7.5 Tf', palette.numberInk, MARGIN + 14, bottom + 6.5, `Bingo / 1-90 - ${deckCode}`));
     });
 
     lines.push('Q');
@@ -212,10 +229,47 @@
     return `bingo-cartelle-${count}.pdf`;
   }
 
+  function parseDeck(source) {
+    const Cards = root.BingoCards;
+    if (!Cards) throw new Error('Card module is unavailable.');
+    const text = typeof source === 'string' ? source : new TextDecoder().decode(source);
+    const start = text.indexOf(SEED_MARKER);
+    if (start < 0) throw new Error('No Bingo deck found.');
+    const end = text.indexOf('endstream', start);
+    if (end < 0) throw new Error('Incomplete deck data.');
+
+    let data;
+    try {
+      data = JSON.parse(text.slice(start + SEED_MARKER.length, end).trim());
+    } catch (error) {
+      throw new Error('Invalid deck data.');
+    }
+    if (!data || data.v !== DECK_VERSION || !Cards.isSeed(data.seed)) {
+      throw new Error('Invalid deck data.');
+    }
+    if (!Number.isInteger(data.count) || data.count < Cards.MIN_CARDS || data.count > Cards.MAX_CARDS) {
+      throw new Error('Invalid deck size.');
+    }
+    if (typeof data.checksum !== 'string' || !/^[0-9a-f]{8}$/.test(data.checksum)) {
+      throw new Error('Invalid deck checksum.');
+    }
+
+    const cards = Cards.generate(data.count, Cards.seededRandom(data.seed));
+    if (Cards.deckChecksum(cards) !== data.checksum) throw new Error('Invalid deck checksum.');
+
+    return {
+      cards,
+      theme: THEME_IDS.includes(data.theme) ? data.theme : 'classico',
+      seed: data.seed,
+      lang: LABELS[data.lang] ? data.lang : 'it',
+    };
+  }
+
   const api = {
     THEMES,
     THEME_IDS,
     buildPdf,
+    parseDeck,
     pdfTitle,
     pdfFilename,
   };

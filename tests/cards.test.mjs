@@ -66,6 +66,39 @@ test('is deterministic with a seeded random source', () => {
   assert.deepEqual(first, second);
 });
 
+test('seeded random is deterministic and bounded', () => {
+  const sequence = source => Array.from({ length: 6 }, () => source(90));
+  assert.deepEqual(sequence(Cards.seededRandom('1234abcd')), sequence(Cards.seededRandom('1234abcd')));
+  assert.notDeepEqual(sequence(Cards.seededRandom('1234abcd')), sequence(Cards.seededRandom('1234abce')));
+  assert.throws(() => Cards.seededRandom('nope'), /Invalid seed/);
+  assert.throws(() => Cards.seededRandom('1234ABCD'), /Invalid seed/);
+});
+
+test('creates eight-character lowercase hex seeds', () => {
+  for (let i = 0; i < 20; i += 1) {
+    assert.match(Cards.createSeed(), /^[0-9a-f]{8}$/);
+  }
+});
+
+test('builds and parses a deck code', () => {
+  const deck = Cards.generate(3, Cards.seededRandom('1234abcd'));
+  const checksum = Cards.deckChecksum(deck);
+  const code = Cards.deckCode('1234abcd', deck);
+  assert.equal(code, `1234abcd-3-${checksum}`);
+  assert.deepEqual(Cards.parseDeckCode(code), { seed: '1234abcd', count: 3, checksum });
+  assert.deepEqual(Cards.parseDeckCode(` ${code.toUpperCase()} `), { seed: '1234abcd', count: 3, checksum });
+  assert.equal(Cards.parseDeckCode('nope'), null);
+  assert.equal(Cards.parseDeckCode('1234abcd-0-00000000'), null);
+  assert.equal(Cards.parseDeckCode('1234abcd-5001-00000000'), null);
+  assert.equal(Cards.parseDeckCode('1234abcd-3-nope'), null);
+});
+
+test('pins the v1 generator and checksum for a known seed', () => {
+  const deck = Cards.generate(2, Cards.seededRandom('00000001'));
+  assert.equal(Cards.gridSignature(deck[0]), ',12,20,35,,,,78,84|8,17,22,,,58,,,86|,,25,,42,,63,79,87');
+  assert.equal(Cards.deckChecksum(deck), 'd720be54');
+});
+
 test('caps decks at 5000 cards', () => {
   assert.equal(Cards.MAX_CARDS, 5000);
   for (const count of [0, 5001, -1, 1.5, NaN]) {

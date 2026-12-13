@@ -164,7 +164,7 @@
     <header class="page-head">
       <div class="page-head__copy">
         <h1 id="page-title">Cartelle del bingo da stampare</h1>
-        <p class="page-head__intro" id="page-intro">Scegli quante cartelle servono, scarica il PDF e stampalo. Poi chiama i numeri da questa schermata.</p>
+        <p class="page-head__intro" id="page-intro">Scegli quante cartelle servono e scarica il PDF. Puoi anche riprendere una partita dal PDF o dal codice partita. Poi chiama i numeri da questa schermata.</p>
       </div>
       <div class="page-head__tools" id="page-tools" hidden>
         <p class="tally" aria-hidden="true">
@@ -217,6 +217,25 @@
             <span data-i18n="generate">Genera le cartelle</span>
           </button>
           <p class="setup-note" data-i18n="setupNote">PDF A4 · 3 cartelle per pagina. La generazione può richiedere qualche secondo.</p>
+          <div class="setup-import">
+            <p class="setup-import__note" data-i18n="importNote">Hai già un PDF o un codice partita? Riprendi le stesse cartelle.</p>
+            <button class="btn-secondary setup-import__button" type="button" id="import-button">
+              <svg class="icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M12 16.5v-12M7.5 9 12 4.5 16.5 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                <path d="M4.5 15.5v3a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+              <span data-i18n="importCards">Carica il PDF</span>
+            </button>
+            <input type="file" id="import-input" accept="application/pdf,.pdf" hidden>
+            <div class="setup-code" role="group" aria-labelledby="code-label">
+              <label class="setup-code__label" id="code-label" for="code-input" data-i18n="codeLabel">Codice partita</label>
+              <div class="setup-code__row">
+                <input class="setup-code__input" id="code-input" type="text" autocomplete="off" spellcheck="false" placeholder="00000001-3-5372155b" aria-describedby="code-hint">
+                <button class="btn-secondary setup-code__button" type="button" id="code-button" data-i18n="codeButton">Carica</button>
+              </div>
+              <p class="field-hint setup-code__hint" id="code-hint" data-i18n="codeHint">È stampato sul PDF, sotto ogni cartella. Incollalo qui per riprendere il mazzo.</p>
+            </div>
+          </div>
         </div>
 
         <div class="setup-progress" id="setup-progress" role="status" hidden>
@@ -226,6 +245,7 @@
 
         <div class="setup-ready" id="setup-ready" hidden>
           <p class="setup-ready__title" id="setup-ready-title"></p>
+          <p class="setup-ready__code" id="setup-ready-code" hidden></p>
           <button class="btn-draw" type="button" id="start-button">
             <svg class="btn-draw__icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
@@ -276,7 +296,7 @@
                 <circle cx="8.3" cy="15.7" r="1.35" fill="currentColor"/>
                 <circle cx="15.7" cy="15.7" r="1.35" fill="currentColor"/>
               </svg>
-              <span data-i18n="draw">Estrai un numero</span>
+              <span id="draw-button-label" data-i18n="draw">Estrai un numero</span>
             </button>
           </div>
         </section>

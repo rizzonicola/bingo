@@ -6,20 +6,11 @@ import '../assets/pdf.js';
 const Cards = globalThis.BingoCards;
 const Pdf = globalThis.BingoPdf;
 
-function seeded(seed) {
-  return max => {
-    seed |= 0;
-    seed = (seed + 0x6D2B79F5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) % max;
-  };
-}
-
-const cards = Cards.generate(5, seeded(9));
+const SEED = '00000009';
+const cards = Cards.generate(5, Cards.seededRandom(SEED));
 
 test('builds a valid two-page PDF for five cards', () => {
-  const pdf = Pdf.buildPdf({ cards, theme: 'classico', lang: 'it' });
+  const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
   assert.ok(pdf.startsWith('%PDF-1.4'));
   assert.ok(pdf.endsWith('%%EOF\n'));
   assert.match(pdf, /\/Count 2\b/);
@@ -28,11 +19,11 @@ test('builds a valid two-page PDF for five cards', () => {
     assert.ok(pdf.includes(`(Cartella ${n}) Tj`), `label ${n}`);
   }
   assert.ok(pdf.includes('(Bingo - 5 cartelle)'));
-  assert.ok(pdf.includes('(Bingo / 1-90) Tj'));
+  assert.ok(pdf.includes(`(Bingo / 1-90 - ${Cards.deckCode(SEED, cards)}) Tj`));
 });
 
 test('writes correct xref offsets', () => {
-  const pdf = Pdf.buildPdf({ cards, theme: 'classico', lang: 'it' });
+  const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
   const start = pdf.indexOf('xref\n0 ');
   const end = pdf.indexOf('trailer', start);
   const entries = pdf.slice(start, end).trimEnd().split('\n').slice(2);
@@ -48,58 +39,96 @@ test('writes correct xref offsets', () => {
 });
 
 test('uses the theme palette', () => {
-  const classic = Pdf.buildPdf({ cards, theme: 'classico', lang: 'it' });
+  const classic = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
   assert.ok(classic.includes('0.051 0.463 0.431 rg'));
-  const cream = Pdf.buildPdf({ cards, theme: 'crema', lang: 'it' });
+  const cream = Pdf.buildPdf({ cards, seed: SEED, theme: 'crema', lang: 'it' });
   assert.ok(cream.includes('1 0.98 0.941 rg'));
-  const christmas = Pdf.buildPdf({ cards, theme: 'natale', lang: 'it' });
+  const christmas = Pdf.buildPdf({ cards, seed: SEED, theme: 'natale', lang: 'it' });
   assert.ok(christmas.includes('0.047 0.09 0.067 rg'));
 });
 
 test('black and white uses grayscale operators only', () => {
-  const pdf = Pdf.buildPdf({ cards, theme: 'biancoNero', lang: 'it' });
+  const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'biancoNero', lang: 'it' });
   assert.equal(/\b\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?){2}\s+(?:rg|RG)\b/.test(pdf), false);
   assert.ok(/\b0\.702 G\b/.test(pdf));
 });
 
 test('localizes labels and metadata', () => {
-  const english = Pdf.buildPdf({ cards, theme: 'classico', lang: 'en' });
+  const english = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'en' });
   assert.ok(english.includes('(Card 1) Tj'));
   assert.ok(english.includes('(Bingo - 5 cards)'));
-  const french = Pdf.buildPdf({ cards, theme: 'classico', lang: 'fr' });
+  const french = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'fr' });
   assert.ok(french.includes('(Carte 1) Tj'));
   assert.ok(french.includes('(Bingo - 5 cartes)'));
 });
 
 test('is deterministic', () => {
-  const first = Pdf.buildPdf({ cards, theme: 'classico', lang: 'it' });
-  const second = Pdf.buildPdf({ cards, theme: 'classico', lang: 'it' });
+  const first = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
+  const second = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
   assert.equal(first, second);
 });
 
 test('unknown theme falls back to Classico', () => {
-  const classic = Pdf.buildPdf({ cards, theme: 'classico', lang: 'it' });
-  const unknown = Pdf.buildPdf({ cards, theme: 'unknown', lang: 'it' });
+  const classic = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
+  const unknown = Pdf.buildPdf({ cards, seed: SEED, theme: 'unknown', lang: 'it' });
   assert.equal(unknown, classic);
 });
 
-test('rejects invalid cards and duplicate decks', () => {
+test('rejects invalid cards, seeds, and duplicate decks', () => {
   const invalid = cards.map(card => card.map(row => row.slice()));
   const row = invalid[0];
   row[row.findIndex(value => value !== null)] = null;
-  assert.throws(() => Pdf.buildPdf({ cards: [invalid[0]], theme: 'classico', lang: 'it' }), /Invalid card/);
-  assert.throws(() => Pdf.buildPdf({ cards: [cards[0], cards[0]], theme: 'classico', lang: 'it' }), /Duplicate card/);
-  assert.throws(() => Pdf.buildPdf({ cards: [], theme: 'classico', lang: 'it' }), /1 to 5000/);
-  assert.throws(() => Pdf.buildPdf({ cards: new Array(5001), theme: 'classico', lang: 'it' }), /1 to 5000/);
+  assert.throws(() => Pdf.buildPdf({ cards: [invalid[0]], seed: SEED, theme: 'classico', lang: 'it' }), /Invalid card/);
+  assert.throws(() => Pdf.buildPdf({ cards: [cards[0], cards[0]], seed: SEED, theme: 'classico', lang: 'it' }), /Duplicate card/);
+  assert.throws(() => Pdf.buildPdf({ cards: [], seed: SEED, theme: 'classico', lang: 'it' }), /1 to 5000/);
+  assert.throws(() => Pdf.buildPdf({ cards: new Array(5001), seed: SEED, theme: 'classico', lang: 'it' }), /1 to 5000/);
+  assert.throws(() => Pdf.buildPdf({ cards, seed: 'nope', theme: 'classico', lang: 'it' }), /Invalid seed/);
 });
 
 test('builds decks above the old 100-card cap', () => {
-  const deck = Cards.generate(101, seeded(3));
-  const pdf = Pdf.buildPdf({ cards: deck, theme: 'classico', lang: 'it' });
+  const deck = Cards.generate(101, Cards.seededRandom(SEED));
+  const pdf = Pdf.buildPdf({ cards: deck, seed: SEED, theme: 'classico', lang: 'it' });
   assert.match(pdf, /\/Count 34\b/);
 });
 
 test('names the file from the card count', () => {
   assert.equal(Pdf.pdfFilename(24), 'bingo-cartelle-24.pdf');
   assert.equal(Pdf.pdfTitle(3, 'en'), 'Bingo - 3 cards');
+});
+
+test('embeds a seed that round-trips through parseDeck', () => {
+  const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'natale', lang: 'en' });
+  const deck = Pdf.parseDeck(pdf);
+  assert.deepEqual(deck.cards, cards);
+  assert.equal(deck.theme, 'natale');
+  assert.equal(deck.seed, SEED);
+  assert.equal(deck.lang, 'en');
+});
+
+test('parseDeck rejects missing, malformed, and tampered seeds', () => {
+  assert.throws(() => Pdf.parseDeck('%PDF-1.4\nno deck here'), /No Bingo deck/);
+  assert.throws(() => Pdf.parseDeck('BINGO-SEED-1:{oops\nendstream'), /Invalid deck/);
+
+  const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
+  assert.throws(() => Pdf.parseDeck(pdf.replace('"v":1', '"v":2')), /Invalid deck/);
+
+  const wrongSeed = JSON.stringify({
+    v: 1,
+    seed: '0000000a',
+    count: cards.length,
+    theme: 'classico',
+    lang: 'it',
+    checksum: Cards.deckChecksum(cards),
+  });
+  assert.throws(() => Pdf.parseDeck(`BINGO-SEED-1:${wrongSeed}\nendstream`), /checksum/);
+
+  const badSize = JSON.stringify({
+    v: 1,
+    seed: SEED,
+    count: 0,
+    theme: 'classico',
+    lang: 'it',
+    checksum: Cards.deckChecksum(cards),
+  });
+  assert.throws(() => Pdf.parseDeck(`BINGO-SEED-1:${badSize}\nendstream`), /Invalid deck size/);
 });

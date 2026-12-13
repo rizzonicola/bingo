@@ -4,12 +4,15 @@
   const Cards = root.BingoCards;
   const Prizes = root.BingoPrizes;
   const Pdf = root.BingoPdf;
-  const { TOTAL } = root.BingoCommon;
+  const { TOTAL, LANGUAGES } = root.BingoCommon;
 
-  function createGame(cards, printTheme) {
+  function createGame(cards, printTheme, seed, printLang = 'it') {
+    if (!Cards.isSeed(seed)) throw new Error('Invalid seed.');
     return {
       cards,
       printTheme,
+      seed,
+      printLang: LANGUAGES.includes(printLang) ? printLang : 'it',
       drawn: [],
       disabled: [],
       seen: Prizes.emptySeen(cards.length),
@@ -18,7 +21,7 @@
   }
 
   function loadGame(stored, defaultTheme) {
-    if (!stored || !Array.isArray(stored.cards) || stored.cards.length < Cards.MIN_CARDS || stored.cards.length > Cards.MAX_CARDS) {
+    if (!stored || !Cards.isSeed(stored.seed) || !Array.isArray(stored.cards) || stored.cards.length < Cards.MIN_CARDS || stored.cards.length > Cards.MAX_CARDS) {
       return null;
     }
 
@@ -47,6 +50,8 @@
     return {
       cards: stored.cards,
       printTheme: Pdf.THEME_IDS.includes(stored.printTheme) ? stored.printTheme : defaultTheme,
+      seed: stored.seed,
+      printLang: LANGUAGES.includes(stored.printLang) ? stored.printLang : 'it',
       drawn,
       disabled,
       seen,

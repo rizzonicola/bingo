@@ -9,6 +9,7 @@ import '../assets/game-state.js';
 const Cards = globalThis.BingoCards;
 const Prizes = globalThis.BingoPrizes;
 const State = globalThis.BingoGameState;
+const SEED = '00000001';
 
 function seeded(seed) {
   return max => {
@@ -29,6 +30,7 @@ const CARD = [
 test('loadGame sanitizes drawn numbers, disabled cards, seen, and log', () => {
   const stored = {
     cards: [CARD],
+    seed: SEED,
     printTheme: 'nope',
     drawn: [3, 12, 12, 91, '4'],
     disabled: [1, 1, 2],
@@ -49,6 +51,8 @@ test('loadGame sanitizes drawn numbers, disabled cards, seen, and log', () => {
   };
 
   const game = State.loadGame(stored, 'classico');
+  assert.equal(game.seed, SEED);
+  assert.equal(game.printLang, 'it');
   assert.deepEqual(game.drawn, [3, 12, 4]);
   assert.deepEqual(game.disabled, [1]);
   assert.equal(game.printTheme, 'classico');
@@ -58,25 +62,35 @@ test('loadGame sanitizes drawn numbers, disabled cards, seen, and log', () => {
 });
 
 test('loadGame rejects duplicate or malformed cards', () => {
-  assert.equal(State.loadGame({ cards: [CARD, CARD] }, 'classico'), null);
+  assert.equal(State.loadGame({ cards: [CARD, CARD], seed: SEED }, 'classico'), null);
 
   const broken = CARD.map(row => row.slice());
   broken[0][0] = 10;
-  assert.equal(State.loadGame({ cards: [broken] }, 'classico'), null);
-  assert.equal(State.loadGame({ cards: [] }, 'classico'), null);
+  assert.equal(State.loadGame({ cards: [broken], seed: SEED }, 'classico'), null);
+  assert.equal(State.loadGame({ cards: [], seed: SEED }, 'classico'), null);
+  assert.equal(State.loadGame({ cards: [CARD] }, 'classico'), null);
   assert.equal(State.loadGame(null, 'classico'), null);
 });
 
 test('loadGame accepts decks above the old cap and rejects decks above MAX_CARDS', () => {
   const deck = Cards.generate(101, seeded(3));
-  assert.ok(State.loadGame({ cards: deck, drawn: [] }, 'classico'));
+  assert.ok(State.loadGame({ cards: deck, seed: SEED, drawn: [] }, 'classico'));
 
   const beyond = new Array(Cards.MAX_CARDS + 1).fill(deck[0]);
-  assert.equal(State.loadGame({ cards: beyond, drawn: [] }, 'classico'), null);
+  assert.equal(State.loadGame({ cards: beyond, seed: SEED, drawn: [] }, 'classico'), null);
+});
+
+test('createGame requires a seed and stores the print language', () => {
+  assert.throws(() => State.createGame([CARD], 'classico'), /Invalid seed/);
+  assert.throws(() => State.createGame([CARD], 'classico', 'nope'), /Invalid seed/);
+  const game = State.createGame([CARD], 'classico', SEED, 'fr');
+  assert.equal(game.seed, SEED);
+  assert.equal(game.printLang, 'fr');
+  assert.equal(State.createGame([CARD], 'classico', SEED, 'nope').printLang, 'it');
 });
 
 test('draw appends one log entry and claims each tier once', () => {
-  const start = State.createGame([CARD], 'classico');
+  const start = State.createGame([CARD], 'classico', SEED);
   const first = State.draw({ ...start, drawn: [3] }, 12);
   assert.deepEqual(first.awards, [{ card: 1, tier: 'ambo' }]);
   assert.deepEqual(first.game.drawn, [3, 12]);
@@ -91,7 +105,7 @@ test('draw appends one log entry and claims each tier once', () => {
 
 test('reset clears the game but keeps cards and disabled cards', () => {
   const played = {
-    ...State.createGame([CARD], 'classico'),
+    ...State.createGame([CARD], 'classico', SEED),
     drawn: [3, 12],
     disabled: [1],
     seen: { 1: { rows: [2, 0, 0], bingo: false } },
@@ -109,9 +123,9 @@ test('reset clears the game but keeps cards and disabled cards', () => {
 
 test('toggleCard disables and re-enables a card, syncing seen on enable', () => {
   const start = {
-    ...State.createGame([CARD], 'classico'),
+    ...State.createGame([CARD], 'classico', SEED),
     drawn: [3],
-    seen: Prizes.syncSeen(State.createGame([CARD], 'classico').seen, 1, CARD, new Set([3])),
+    seen: Prizes.syncSeen(State.createGame([CARD], 'classico', SEED).seen, 1, CARD, new Set([3])),
   };
 
   const disabled = State.toggleCard(start, 1);
@@ -124,7 +138,7 @@ test('toggleCard disables and re-enables a card, syncing seen on enable', () => 
 });
 
 test('applyRange parses, disables, re-enables, and rejects invalid input', () => {
-  const start = State.createGame([CARD, CARD, CARD, CARD, CARD], 'classico');
+  const start = State.createGame([CARD, CARD, CARD, CARD, CARD], 'classico', SEED);
 
   const disabled = State.applyRange(start, 'disable', '2-3, 5');
   assert.deepEqual(disabled.numbers, [2, 3, 5]);

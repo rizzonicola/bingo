@@ -7,6 +7,7 @@
   const COLS = 9;
   const NUMBERS_PER_ROW = 5;
   const MAX_ATTEMPTS = 300;
+  const SEED_LENGTH = 8;
 
   function columnRange(column) {
     const start = column === 0 ? 1 : column * 10;
@@ -27,6 +28,33 @@
     if (!Number.isInteger(count) || count < MIN_CARDS || count > MAX_CARDS) {
       throw new RangeError(`Card count must be an integer from ${MIN_CARDS} to ${MAX_CARDS}.`);
     }
+  }
+
+  function isSeed(value) {
+    return typeof value === 'string' && /^[0-9a-f]{8}$/.test(value);
+  }
+
+  function createSeed() {
+    if (root.crypto && typeof root.crypto.getRandomValues === 'function') {
+      const buffer = new Uint32Array(1);
+      root.crypto.getRandomValues(buffer);
+      return buffer[0].toString(16).padStart(SEED_LENGTH, '0');
+    }
+    return Math.floor(Math.random() * 0x100000000).toString(16).padStart(SEED_LENGTH, '0');
+  }
+
+  // The deck format depends on this sequence: see BINGO-SEED-1 in pdf.js before changing it.
+  function seededRandom(seed) {
+    if (!isSeed(seed)) throw new Error('Invalid seed.');
+    let state = parseInt(seed, 16) >>> 0;
+    return max => {
+      state = (state + 0x6D2B79F5) >>> 0;
+      let value = state;
+      value = Math.imul(value ^ (value >>> 15), value | 1);
+      value ^= value + Math.imul(value ^ (value >>> 7), value | 61);
+      value = (value ^ (value >>> 14)) >>> 0;
+      return Math.floor((value / 0x100000000) * max);
+    };
   }
 
   function createDeck(random) {
@@ -169,6 +197,33 @@
     return grid.map(row => row.map(value => value === null ? '' : String(value)).join(',')).join('|');
   }
 
+  function deckChecksum(cards) {
+    let hash = 0x811c9dc5;
+    for (const card of cards) {
+      const signature = gridSignature(card);
+      for (let index = 0; index < signature.length; index += 1) {
+        hash ^= signature.charCodeAt(index);
+        hash = Math.imul(hash, 0x01000193);
+      }
+    }
+    return (hash >>> 0).toString(16).padStart(8, '0');
+  }
+
+  function deckCode(seed, cards) {
+    if (!isSeed(seed) || !Array.isArray(cards) || cards.length < MIN_CARDS || cards.length > MAX_CARDS) {
+      throw new Error('Invalid deck.');
+    }
+    return `${seed}-${cards.length}-${deckChecksum(cards)}`;
+  }
+
+  function parseDeckCode(value) {
+    const match = String(value == null ? '' : value).trim().match(/^([0-9a-f]{8})-(\d{1,4})-([0-9a-f]{8})$/i);
+    if (!match) return null;
+    const count = Number(match[2]);
+    if (count < MIN_CARDS || count > MAX_CARDS) return null;
+    return { seed: match[1].toLowerCase(), count, checksum: match[3].toLowerCase() };
+  }
+
   function parseRanges(text, max) {
     const limit = Number(max);
     if (!Number.isInteger(limit) || limit < 1) return [];
@@ -208,6 +263,12 @@
     generateAsync,
     validateCard,
     gridSignature,
+    deckChecksum,
+    deckCode,
+    parseDeckCode,
+    isSeed,
+    createSeed,
+    seededRandom,
     parseRanges,
   };
 

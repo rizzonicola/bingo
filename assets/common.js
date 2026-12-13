@@ -190,6 +190,7 @@
     TOTAL,
     DRAW_COOLDOWN_MS,
     PREFS_KEY,
+    LANGUAGES,
     LANGUAGE_NAMES,
     randomIndex,
     readStored,

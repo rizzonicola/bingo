@@ -153,6 +153,65 @@
   text-align: center;
   text-wrap: pretty;
 }
+.setup-import {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+.setup-import__note {
+  max-width: 60ch;
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1.45;
+  text-wrap: pretty;
+}
+.setup-import__button { gap: 8px; padding: 0 18px; }
+.setup-import__button .icon { width: 17px; height: 17px; }
+.setup-code {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: min(100%, 440px);
+  margin-top: 6px;
+  padding-top: 14px;
+  border-top: 1px dashed var(--line);
+  text-align: left;
+}
+.setup-code__label { font-size: 13px; font-weight: 600; }
+.setup-code__row { display: flex; gap: 8px; }
+.setup-code__input {
+  flex: 1;
+  min-width: 0;
+  height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface-2);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+}
+.setup-code__input::placeholder { color: var(--muted); opacity: .7; }
+.setup-code__input:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.setup-code__input[aria-invalid="true"] { border-color: var(--danger); }
+.setup-code__button { min-height: 44px; padding: 0 18px; }
+.setup-code__hint { margin: 0; text-align: left; }
+.setup-ready__code {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .02em;
+  user-select: all;
+  word-break: break-all;
+}
 .setup-progress,
 .setup-ready {
   display: flex;
@@ -467,6 +526,8 @@
   .theme-choice__body { padding: 9px; }
   .theme-choice .choice__label { font-size: 12.5px; }
   .setup-note { text-align: left; }
+  .setup-code__row { flex-direction: column; }
+  .setup-code__button { width: 100%; }
   .cartelle-rail .stage { min-height: 0; }
   .range-row { grid-template-columns: minmax(0, 1fr) 1fr 1fr; }
   .range-row .btn-secondary { padding: 0 8px; }

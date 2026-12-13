@@ -34,6 +34,7 @@
   const DEFAULT_COUNT = 12;
   const DEFAULT_THEME = 'classico';
   const PAGE_SIZE = 200;
+  const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
   const NUMBER_LOCALES = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR' };
 
   function joinList(values, word) {
@@ -54,7 +55,7 @@
       board: 'Tabellone',
       boardLink: 'Torna al tabellone',
       setupTitle: 'Cartelle del bingo da stampare',
-      setupIntro: 'Scegli quante cartelle servono, scarica il PDF e stampalo. Poi chiama i numeri da questa schermata.',
+      setupIntro: 'Scegli quante cartelle servono e scarica il PDF. Puoi anche riprendere una partita dal PDF o dal codice partita. Poi chiama i numeri da questa schermata.',
       gameTitle: 'Cartelle del bingo',
       gameIntro: 'Chiama i numeri uno alla volta. I premi valgono solo per le cartelle attive.',
       drawCooldown: 'Ancora un attimo…',
@@ -73,6 +74,17 @@
       readyNote: 'Scarica il PDF e stampalo. Poi chiama i numeri da qui.',
       changeCount: 'Cambia numero',
       setupNote: 'PDF A4 · 3 cartelle per pagina. La generazione può richiedere qualche secondo.',
+      importNote: 'Hai già un PDF o un codice partita? Riprendi le stesse cartelle.',
+      importCards: 'Carica il PDF',
+      importing: 'Leggo le cartelle dal PDF…',
+      importError: 'Questo PDF non contiene cartelle valide. Carica un PDF creato da questa pagina.',
+      importedAnnounce: n => `${n} cartelle caricate dal PDF.`,
+      codeLabel: 'Codice partita',
+      codeButton: 'Carica',
+      codeHint: 'È stampato sul PDF, sotto ogni cartella. Incollalo qui per riprendere il mazzo.',
+      codeError: 'Codice non valido. Controlla di averlo copiato tutto.',
+      codeLoading: 'Rigenero le cartelle dal codice…',
+      codeAnnounce: n => `${n} cartelle riprese dal codice.`,
       generateError: 'Non è stato possibile generare il PDF. Riprova.',
       generatedAnnounce: n => `${n} cartelle generate. PDF scaricato.`,
       themeClassico: 'Classico',
@@ -129,7 +141,7 @@
       board: 'Board',
       boardLink: 'Back to the board',
       setupTitle: 'Prepare the cards',
-      setupIntro: 'Choose how many cards you need, download the PDF, and print it. Then call the numbers from this screen.',
+      setupIntro: 'Choose how many cards you need and download the PDF. You can also restore a game from the PDF or the game code. Then call the numbers from this screen.',
       gameTitle: 'Cards',
       gameIntro: 'Call the numbers one at a time. Prizes count only for active cards.',
       drawCooldown: 'One moment…',
@@ -148,6 +160,17 @@
       readyNote: 'Download the PDF and print it. Then call the numbers from here.',
       changeCount: 'Change number',
       setupNote: 'A4 PDF · 3 cards per page. Generation can take a few seconds.',
+      importNote: 'Already have a PDF or a game code? Load the same cards.',
+      importCards: 'Load the PDF',
+      importing: 'Reading the cards from the PDF…',
+      importError: 'This PDF does not contain valid cards. Load a PDF created on this page.',
+      importedAnnounce: n => `${n} cards loaded from the PDF.`,
+      codeLabel: 'Game code',
+      codeButton: 'Load',
+      codeHint: 'It is printed on the PDF, under each card. Paste it here to restore the deck.',
+      codeError: 'Invalid code. Check that you copied all of it.',
+      codeLoading: 'Rebuilding the cards from the code…',
+      codeAnnounce: n => `${n} cards restored from the code.`,
       generateError: 'Could not generate the PDF. Try again.',
       generatedAnnounce: n => `${n} cards generated. PDF downloaded.`,
       themeClassico: 'Classic',
@@ -204,7 +227,7 @@
       board: 'Tableau',
       boardLink: 'Retour au tableau',
       setupTitle: 'Préparez les cartes',
-      setupIntro: 'Choisissez le nombre de cartes, téléchargez le PDF et imprimez-le. Ensuite, tirez les numéros depuis cet écran.',
+      setupIntro: 'Choisissez le nombre de cartes et téléchargez le PDF. Vous pouvez aussi reprendre une partie depuis le PDF ou le code de partie. Ensuite, tirez les numéros depuis cet écran.',
       gameTitle: 'Cartes',
       gameIntro: 'Tirez les numéros un par un. Les prix ne comptent que pour les cartes actives.',
       drawCooldown: 'Un instant…',
@@ -223,6 +246,17 @@
       readyNote: 'Téléchargez le PDF et imprimez-le. Ensuite, tirez les numéros ici.',
       changeCount: 'Changer le nombre',
       setupNote: 'PDF A4 · 3 cartes par page. La génération peut prendre quelques secondes.',
+      importNote: 'Vous avez déjà un PDF ou un code de partie ? Reprenez les mêmes cartes.',
+      importCards: 'Charger le PDF',
+      importing: 'Lecture des cartes dans le PDF…',
+      importError: 'Ce PDF ne contient pas de cartes valides. Chargez un PDF créé sur cette page.',
+      importedAnnounce: n => `${n} cartes chargées depuis le PDF.`,
+      codeLabel: 'Code de partie',
+      codeButton: 'Charger',
+      codeHint: 'Il est imprimé sur le PDF, sous chaque carte. Collez-le ici pour reprendre le jeu.',
+      codeError: 'Code invalide. Vérifiez que vous l’avez copié en entier.',
+      codeLoading: 'Je régénère les cartes depuis le code…',
+      codeAnnounce: n => `${n} cartes reprises depuis le code.`,
       generateError: 'Impossible de générer le PDF. Réessayez.',
       generatedAnnounce: n => `${n} cartes générées. PDF téléchargé.`,
       themeClassico: 'Classique',
@@ -298,6 +332,7 @@
     setupProgressText: document.getElementById('setup-progress-text'),
     setupReady: document.getElementById('setup-ready'),
     setupReadyTitle: document.getElementById('setup-ready-title'),
+    setupReadyCode: document.getElementById('setup-ready-code'),
     startButton: document.getElementById('start-button'),
     changeCount: document.getElementById('change-count'),
     cardCount: document.getElementById('card-count'),
@@ -306,6 +341,10 @@
     countHint: document.getElementById('count-hint'),
     themeChoices: document.getElementById('theme-choices'),
     downloadButton: document.getElementById('download-button'),
+    importButton: document.getElementById('import-button'),
+    importInput: document.getElementById('import-input'),
+    codeInput: document.getElementById('code-input'),
+    codeButton: document.getElementById('code-button'),
     setupError: document.getElementById('setup-error'),
     gameView: document.getElementById('game-view'),
     board: document.getElementById('board'),
@@ -389,6 +428,7 @@
     bindEvents();
     applyLanguage();
     validateCount();
+    loadUrlCode();
   }
 
   function t(key, ...args) {
@@ -404,6 +444,21 @@
     return new Intl.NumberFormat(NUMBER_LOCALES[resolvedLang] || 'en-GB', { useGrouping: true }).format(value);
   }
 
+  function readUrlCode() {
+    return new URLSearchParams(location.search).get('seed') || '';
+  }
+
+  function setUrlCode(code) {
+    const url = new URL(location.href);
+    if (code) url.searchParams.set('seed', code);
+    else url.searchParams.delete('seed');
+    try {
+      history.replaceState(null, '', url);
+    } catch (error) {
+      // file:// keeps working without a shareable URL.
+    }
+  }
+
   function setSetupState(state) {
     dom.setupFields.hidden = state !== 'form';
     dom.setupSubmit.hidden = state !== 'form';
@@ -415,6 +470,8 @@
   function renderReadyCopy() {
     if (!game) return;
     dom.setupReadyTitle.textContent = t('readyTitle', formatNumber(game.cards.length));
+    dom.setupReadyCode.textContent = `${t('codeLabel')}: ${Cards.deckCode(game.seed, game.cards)}`;
+    dom.setupReadyCode.hidden = false;
   }
 
   function buildThemeChoices() {
@@ -653,7 +710,9 @@
     setSetupState('progress');
 
     try {
+      const seed = Cards.createSeed();
       const cards = await Cards.generateAsync(count, {
+        random: Cards.seededRandom(seed),
         onProgress: (done, total) => {
           dom.setupProgressText.textContent = t('generating', formatNumber(done), formatNumber(total));
         },
@@ -662,12 +721,13 @@
       dom.setupProgressText.textContent = t('generatingPdf');
       await new Promise(resolve => setTimeout(resolve, 0));
 
-      const pdf = Pdf.buildPdf({ cards, theme: selectedTheme, lang: resolvedLang });
+      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang });
       pendingPdf = {
         blob: new Blob([pdf], { type: 'application/pdf' }),
         filename: Pdf.pdfFilename(count),
       };
-      game = State.createGame(cards, selectedTheme);
+      game = State.createGame(cards, selectedTheme, seed, resolvedLang);
+      setUrlCode(Cards.deckCode(seed, cards));
       persistGame();
       cardsPage = 0;
       renderReadyCopy();
@@ -682,6 +742,102 @@
       busy = false;
       validateCount();
     }
+  }
+
+  async function importCards() {
+    if (busy) return;
+    const file = dom.importInput.files && dom.importInput.files[0];
+    dom.importInput.value = '';
+    if (!file) return;
+
+    clearSetupError();
+    busy = true;
+    dom.setupProgressText.textContent = t('importing');
+    setSetupState('progress');
+
+    try {
+      if (file.size > MAX_IMPORT_BYTES) throw new Error('File is too large.');
+      const deck = Pdf.parseDeck(await file.text());
+      setUrlCode(Cards.deckCode(deck.seed, deck.cards));
+      enterGame(deck.cards, deck.theme, deck.seed, deck.lang, t('importedAnnounce', formatNumber(deck.cards.length)));
+    } catch (error) {
+      game = null;
+      setUrlCode('');
+      setSetupState('form');
+      showSetupError(t('importError'));
+      dom.importButton.focus();
+    } finally {
+      busy = false;
+      validateCount();
+    }
+  }
+
+  function enterGame(cards, theme, seed, lang, message) {
+    game = State.createGame(cards, theme, seed, lang);
+    pendingPdf = null;
+    cardsPage = 0;
+    selectedTheme = theme;
+    persistGame();
+    render();
+    announce(message);
+    dom.drawButton.focus();
+  }
+
+  async function loadCode(value = dom.codeInput.value) {
+    if (busy) return;
+    const parsed = Cards.parseDeckCode(value);
+    if (!parsed) {
+      setUrlCode('');
+      showSetupError(t('codeError'));
+      dom.codeInput.setAttribute('aria-invalid', 'true');
+      dom.codeInput.focus();
+      return;
+    }
+
+    clearSetupError();
+    dom.codeInput.removeAttribute('aria-invalid');
+    busy = true;
+    dom.setupProgressText.textContent = t('codeLoading');
+    setSetupState('progress');
+
+    try {
+      const cards = await Cards.generateAsync(parsed.count, {
+        random: Cards.seededRandom(parsed.seed),
+        onProgress: (done, total) => {
+          dom.setupProgressText.textContent = t('generating', formatNumber(done), formatNumber(total));
+        },
+      });
+      if (Cards.deckChecksum(cards) !== parsed.checksum) throw new Error('Invalid code.');
+
+      const code = Cards.deckCode(parsed.seed, cards);
+      dom.codeInput.value = code;
+      setUrlCode(code);
+      enterGame(cards, selectedTheme, parsed.seed, resolvedLang, t('codeAnnounce', formatNumber(cards.length)));
+    } catch (error) {
+      game = null;
+      setUrlCode('');
+      setSetupState('form');
+      showSetupError(t('codeError'));
+      dom.codeInput.setAttribute('aria-invalid', 'true');
+      dom.codeInput.focus();
+    } finally {
+      busy = false;
+      validateCount();
+    }
+  }
+
+  function loadUrlCode() {
+    const code = readUrlCode();
+    if (!code) return;
+    dom.codeInput.value = code;
+    const storedCode = game ? Cards.deckCode(game.seed, game.cards) : '';
+    if (storedCode && storedCode === code.trim().toLowerCase()) return;
+
+    game = null;
+    pendingPdf = null;
+    clearStoredGame();
+    render();
+    loadCode(code);
   }
 
   function startGame() {
@@ -703,6 +859,7 @@
     pendingPdf = null;
     game = null;
     clearStoredGame();
+    setUrlCode('');
     clearSetupError();
     setSetupState('form');
     render();
@@ -727,7 +884,12 @@
     dom.cardsError.hidden = true;
     dom.redownloadButton.disabled = true;
     try {
-      const pdf = Pdf.buildPdf({ cards: game.cards, theme: game.printTheme, lang: resolvedLang });
+      const pdf = Pdf.buildPdf({
+        cards: game.cards,
+        seed: game.seed,
+        theme: game.printTheme,
+        lang: game.printLang,
+      });
       downloadBlob(new Blob([pdf], { type: 'application/pdf' }), Pdf.pdfFilename(game.cards.length));
     } catch (error) {
       dom.cardsError.textContent = t('redownloadError');
@@ -840,6 +1002,7 @@
     cardsPage = 0;
     selectedTheme = DEFAULT_THEME;
     clearStoredGame();
+    setUrlCode('');
     if (dom.cardsDialog.open) closeDialog(dom.cardsDialog);
     dom.cardCount.value = String(DEFAULT_COUNT);
     dom.themeChoices.querySelectorAll('input[name="print-theme"]').forEach(input => {
@@ -922,6 +1085,18 @@
 
   function bindEvents() {
     dom.setupForm.addEventListener('submit', generateCards);
+    dom.importButton.addEventListener('click', () => dom.importInput.click());
+    dom.importInput.addEventListener('change', importCards);
+    dom.codeButton.addEventListener('click', () => loadCode());
+    dom.codeInput.addEventListener('keydown', event => {
+      if (event.key !== 'Enter') return;
+      event.preventDefault();
+      loadCode();
+    });
+    dom.codeInput.addEventListener('input', () => {
+      dom.codeInput.removeAttribute('aria-invalid');
+      clearSetupError();
+    });
     dom.startButton.addEventListener('click', startGame);
     dom.changeCount.addEventListener('click', changeCount);
     dom.cardCount.addEventListener('input', () => {
