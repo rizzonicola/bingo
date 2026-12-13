@@ -20,7 +20,7 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 - Ultimo numero in grande, conteggio degli estratti, barra di avanzamento e cronologia degli ultimi 12.
 - Nomi tradizionali napoletani da 1 a 90, attivabili dalle impostazioni (spenti di default).
 - Barra spaziatrice per estrarre un numero.
-- Pausa di 2,4 secondi tra un'estrazione e l'altra, mostrata sul pulsante con una linea di avanzamento: evita i doppi tocchi e lascia il tempo di leggere il numero.
+- Pausa di 1 secondo tra un'estrazione e l'altra, mostrata sul pulsante con una linea di avanzamento: evita i doppi tocchi e lascia il tempo di leggere il numero.
 - Azzeramento protetto da una conferma.
 - Partita e preferenze salvate in `localStorage`: ricaricare la pagina non perde la serata.
 

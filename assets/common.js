@@ -2,7 +2,7 @@
   'use strict';
 
   const TOTAL = 90;
-  const DRAW_COOLDOWN_MS = 2400;
+  const DRAW_COOLDOWN_MS = 1000;
   const PREFS_KEY = 'tombola.prefs.v1';
   const LANGUAGES = ['it', 'en', 'fr'];
   const THEMES = ['system', 'light', 'dark', 'christmas', 'christmas-light', 'christmas-red'];

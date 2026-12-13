@@ -273,7 +273,7 @@ Angoli morbidi ma non arrotondati per gioco: 8px per le celle, 10px per i contro
 
 ### Board cells
 - **Style:** rettangoli da 8px, fondo bianco (chiaro), cella notte (scuro), cella pino (Natale), crema rialzata (Natale crema) o cella bordeaux (Natale rosso), testo nebbia. Estratto = fondo accento, testo quasi bianco. L'ultimo estratto porta un punto da 4px nell'angolo; nei temi Natale diventa una stella a quattro punte nell'inchiostro dell'accento.
-- **State:** l'animazione di estrazione è uno "stamp" di 480ms con scala 0.84 → 1.045 → 1. Dopo ogni numero il pulsante resta in attesa per 2,4s: passa a "Ancora un attimo…", non estrae ma resta focalizzabile, e una linea d'accento da 2px si riempie da sinistra. Con `prefers-reduced-motion` la linea sparisce e resta il solo cambio di testo.
+- **State:** l'animazione di estrazione è uno "stamp" di 480ms con scala 0.84 → 1.045 → 1. Dopo ogni numero il pulsante resta in attesa per 1s: passa a "Ancora un attimo…", non estrae ma resta focalizzabile, e una linea d'accento da 2px si riempie da sinistra. Con `prefers-reduced-motion` la linea sparisce e resta il solo cambio di testo.
 
 ### Stage and history
 - **Stage:** pannello superficie con titolo, numero enorme, nome opzionale, stato e pulsante. Il numero vuoto è uno 0 grigio al 42% di opacità.

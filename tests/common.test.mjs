@@ -28,14 +28,15 @@ test('createDrawCooldown drives ARIA, class, label, and timer', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const button = fakeButton();
   const label = { textContent: '' };
+  assert.equal(Common.DRAW_COOLDOWN_MS, 1000);
   const cooldown = Common.createDrawCooldown({
     button,
     label,
-    duration: 2400,
+    duration: Common.DRAW_COOLDOWN_MS,
     text: active => (active ? 'wait' : 'draw'),
   });
 
-  assert.equal(button.styles.get('--draw-cooldown'), '2400ms');
+  assert.equal(button.styles.get('--draw-cooldown'), '1000ms');
   assert.equal(cooldown.active(), false);
 
   cooldown.start();
@@ -44,12 +45,12 @@ test('createDrawCooldown drives ARIA, class, label, and timer', t => {
   assert.equal(button.classes.has('is-cooling'), true);
   assert.equal(label.textContent, 'wait');
 
-  t.mock.timers.tick(1200);
+  t.mock.timers.tick(500);
   cooldown.start();
-  t.mock.timers.tick(1200);
+  t.mock.timers.tick(500);
   assert.equal(cooldown.active(), true);
 
-  t.mock.timers.tick(1200);
+  t.mock.timers.tick(500);
   assert.equal(cooldown.active(), false);
   assert.equal(button.attributes.has('aria-disabled'), false);
   assert.equal(button.classes.has('is-cooling'), false);

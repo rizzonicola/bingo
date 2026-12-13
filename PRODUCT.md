@@ -26,7 +26,7 @@ Nessuna registrazione, nessun contorno da sala da gioco: due schermate pulite, p
 
 - La pagina viene aperta prima dell'inizio della partita, spesso in penombra, su uno schermo condiviso.
 - Con le cartelle stampate, la preparazione avviene prima: si sceglie il numero, si scarica il PDF, si stampa e si distribuisce. Poi si apre la stessa schermata per chiamare i numeri.
-- Si estrae un numero alla volta, con una pausa di 2,4 secondi tra un'estrazione e l'altra che lascia leggere il numero ed evita i doppi tocchi.
+- Si estrae un numero alla volta, con una pausa di 1 secondo tra un'estrazione e l'altra che lascia leggere il numero ed evita i doppi tocchi.
 - Un tocco o la barra spaziatrice devono bastare: chi conduce la partita non vuole cercare comandi.
 - La partita può durare a lungo e la pagina può essere ricaricata; lo stato resta sul dispositivo, separato tra tabellone e cartelle.
 

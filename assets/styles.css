@@ -602,7 +602,7 @@ kbd {
   background: var(--accent);
   transform: scaleX(0);
   transform-origin: left;
-  animation: draw-cooldown var(--draw-cooldown, 2400ms) linear forwards;
+  animation: draw-cooldown var(--draw-cooldown, 1000ms) linear forwards;
 }
 @keyframes draw-cooldown {
   to { transform: scaleX(1); }
