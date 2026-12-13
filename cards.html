@@ -181,6 +181,12 @@
           <span id="cards-button-label">Cartelle · 0 attive</span>
         </button>
       </div>
+      <div class="game-code" id="game-code" hidden>
+        <span class="game-code__label" data-i18n="codeLabel">Codice partita</span>
+        <code class="game-code__value" id="game-code-value"></code>
+        <button class="text-button game-code__copy" type="button" id="game-code-copy" data-i18n="copyCode">Copia codice</button>
+        <span class="game-code__status" id="game-code-status" role="status"></span>
+      </div>
       <div class="progress" id="progress" role="progressbar" aria-valuemin="0" aria-valuemax="90" aria-valuenow="0" aria-label="Numeri estratti" data-i18n-aria="progressLabel" hidden>
         <span class="progress__fill" id="progress-fill"></span>
       </div>
@@ -245,7 +251,6 @@
 
         <div class="setup-ready" id="setup-ready" hidden>
           <p class="setup-ready__title" id="setup-ready-title"></p>
-          <p class="setup-ready__code" id="setup-ready-code" hidden></p>
           <button class="btn-draw" type="button" id="start-button">
             <svg class="btn-draw__icon" viewBox="0 0 24 24" aria-hidden="true">
               <path d="M12 3.5v11M7.5 10.5 12 15l4.5-4.5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>

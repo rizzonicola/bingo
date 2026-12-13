@@ -81,6 +81,9 @@
       importError: 'Questo PDF non contiene cartelle valide. Carica un PDF creato da questa pagina.',
       importedAnnounce: n => `${n} cartelle caricate dal PDF.`,
       codeLabel: 'Codice partita',
+      copyCode: 'Copia codice',
+      codeCopied: 'Copiato',
+      codeCopyFailed: 'Copia non riuscita',
       codeButton: 'Carica',
       codeHint: 'È stampato sul PDF, sotto ogni cartella. Incollalo qui per riprendere il mazzo.',
       codeError: 'Codice non valido. Controlla di averlo copiato tutto.',
@@ -167,6 +170,9 @@
       importError: 'This PDF does not contain valid cards. Load a PDF created on this page.',
       importedAnnounce: n => `${n} cards loaded from the PDF.`,
       codeLabel: 'Game code',
+      copyCode: 'Copy code',
+      codeCopied: 'Copied',
+      codeCopyFailed: 'Copy failed',
       codeButton: 'Load',
       codeHint: 'It is printed on the PDF, under each card. Paste it here to restore the deck.',
       codeError: 'Invalid code. Check that you copied all of it.',
@@ -253,6 +259,9 @@
       importError: 'Ce PDF ne contient pas de cartes valides. Chargez un PDF créé sur cette page.',
       importedAnnounce: n => `${n} cartes chargées depuis le PDF.`,
       codeLabel: 'Code de partie',
+      copyCode: 'Copier le code',
+      codeCopied: 'Copié',
+      codeCopyFailed: 'Copie impossible',
       codeButton: 'Charger',
       codeHint: 'Il est imprimé sur le PDF, sous chaque carte. Collez-le ici pour reprendre le jeu.',
       codeError: 'Code invalide. Vérifiez que vous l’avez copié en entier.',
@@ -316,11 +325,16 @@
   let pendingPdf = null;
   let cardsPage = 0;
   let busy = false;
+  let copyStatusTimer = null;
 
   const dom = {
     pageTitle: document.getElementById('page-title'),
     pageIntro: document.getElementById('page-intro'),
     pageTools: document.getElementById('page-tools'),
+    gameCode: document.getElementById('game-code'),
+    gameCodeValue: document.getElementById('game-code-value'),
+    gameCodeCopy: document.getElementById('game-code-copy'),
+    gameCodeStatus: document.getElementById('game-code-status'),
     progress: document.getElementById('progress'),
     progressFill: document.getElementById('progress-fill'),
     drawnCount: document.getElementById('drawn-count'),
@@ -332,7 +346,6 @@
     setupProgressText: document.getElementById('setup-progress-text'),
     setupReady: document.getElementById('setup-ready'),
     setupReadyTitle: document.getElementById('setup-ready-title'),
-    setupReadyCode: document.getElementById('setup-ready-code'),
     startButton: document.getElementById('start-button'),
     changeCount: document.getElementById('change-count'),
     cardCount: document.getElementById('card-count'),
@@ -473,11 +486,49 @@
     dom.setupForm.setAttribute('aria-busy', String(state === 'progress'));
   }
 
-  function renderReadyCopy() {
+  function renderReadyTitle() {
     if (!game) return;
     dom.setupReadyTitle.textContent = t('readyTitle', formatNumber(game.cards.length));
-    dom.setupReadyCode.textContent = `${t('codeLabel')}: ${Cards.deckCode(game.seed, game.cards)}`;
-    dom.setupReadyCode.hidden = false;
+  }
+
+  async function copyGameCode() {
+    if (!game) return;
+    const code = Cards.deckCode(game.seed, game.cards);
+    let copied = false;
+    try {
+      await navigator.clipboard.writeText(code);
+      copied = true;
+    } catch (error) {
+      copied = copyWithTextarea(code);
+    }
+    setCopyStatus(t(copied ? 'codeCopied' : 'codeCopyFailed'));
+  }
+
+  function copyWithTextarea(value) {
+    const field = document.createElement('textarea');
+    field.value = value;
+    field.setAttribute('readonly', '');
+    field.style.position = 'fixed';
+    field.style.opacity = '0';
+    document.body.appendChild(field);
+    field.select();
+    let copied = false;
+    try {
+      copied = document.execCommand('copy');
+    } catch (error) {
+      copied = false;
+    }
+    field.remove();
+    return copied;
+  }
+
+  function setCopyStatus(message) {
+    dom.gameCodeStatus.textContent = message;
+    if (copyStatusTimer !== null) window.clearTimeout(copyStatusTimer);
+    copyStatusTimer = window.setTimeout(() => {
+      dom.gameCodeStatus.textContent = '';
+      copyStatusTimer = null;
+    }, 3000);
   }
 
   function buildThemeChoices() {
@@ -546,13 +597,16 @@
     dom.setupView.hidden = !showSetup;
     dom.gameView.hidden = showSetup;
     dom.pageTools.hidden = showSetup;
+    dom.gameCode.hidden = !game;
     dom.progress.hidden = showSetup;
     dom.pageTitle.textContent = t(showSetup ? 'setupTitle' : 'gameTitle');
     dom.pageIntro.textContent = t(showSetup ? 'setupIntro' : 'gameIntro');
     dom.shortcut.hidden = showSetup;
 
+    if (game) dom.gameCodeValue.textContent = Cards.deckCode(game.seed, game.cards);
+
     if (showSetup) {
-      if (pendingPdf) renderReadyCopy();
+      if (pendingPdf) renderReadyTitle();
       return;
     }
 
@@ -717,8 +771,8 @@
       setUrlCode(Cards.deckCode(seed, cards));
       persistGame();
       cardsPage = 0;
-      renderReadyCopy();
       setSetupState('ready');
+      render();
       dom.startButton.focus();
     } catch (error) {
       game = null;
@@ -1075,6 +1129,7 @@
     dom.importButton.addEventListener('click', () => dom.importInput.click());
     dom.importInput.addEventListener('change', importCards);
     dom.codeButton.addEventListener('click', () => loadCode());
+    dom.gameCodeCopy.addEventListener('click', copyGameCode);
     dom.codeInput.addEventListener('keydown', event => {
       if (event.key !== 'Enter') return;
       event.preventDefault();

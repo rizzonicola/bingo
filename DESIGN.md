@@ -299,6 +299,9 @@ La modalità cartelle tiene lo stesso centro di gravità del tabellone: numero e
 ### Setup
 Il setup ha una sola azione primaria, "Genera le cartelle". Sotto, separato da una hairline, il caricamento di un PDF creato dalla pagina oppure il codice partita: pulsante secondario centrato, campo di testo con il codice e una riga che spiega che così tornano le stesse cartelle. Il PDF contiene un seme, non l'intero mazzo; il codice è stampato sotto ogni cartella. File e codice vengono validati prima di sostituire la partita; un errore lascia il setup intatto e mostra il messaggio sotto il form.
 
+### Game code
+Quando esiste una partita, anche prima di scaricare il PDF, una barra sopra la scena mostra il codice partita con un pulsante "Copia codice" e un feedback "Copiato". Il codice resta visibile in tutta la partita, anche dopo essere passati dal tabellone e tornati indietro, così si riconosce subito il mazzo caricato e lo si può riaprire altrove. Il valore usa cifre tabulari e `user-select: all`; su telefono la barra va a capo senza tagliare il codice.
+
 ### Latest numbers
 Sotto il tabellone, un pannello "Ultimi estratti" ripete gli ultimi 12 numeri con gli stessi chip della modalità principale: il più recente in evidenza, gli altri in ordine inverso. Non ha il piè di pagina di salvataggio, già presente nei premi precedenti. Su telefono si colloca tra il tabellone e i premi precedenti.
 

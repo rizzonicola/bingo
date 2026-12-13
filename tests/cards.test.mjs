@@ -106,6 +106,14 @@ test('validates whole decks and rejects duplicates', () => {
   assert.equal(Cards.validateDeck([broken]), false);
 });
 
+test('the first cards do not change when the deck grows', () => {
+  const ten = Cards.generate(10, Cards.seededRandom('deadbeef'));
+  const twoHundred = Cards.generate(200, Cards.seededRandom('deadbeef'));
+  for (let index = 0; index < ten.length; index += 1) {
+    assert.equal(Cards.gridSignature(ten[index]), Cards.gridSignature(twoHundred[index]));
+  }
+});
+
 test('pins the v1 generator and checksum for a known seed', () => {
   const deck = Cards.generate(2, Cards.seededRandom('00000001'));
   assert.equal(Cards.gridSignature(deck[0]), ',12,20,35,,,,78,84|8,17,22,,,58,,,86|,,25,,42,,63,79,87');

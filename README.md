@@ -30,6 +30,7 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 - Generazione a blocchi con avanzamento visibile; quando il PDF è pronto compare il pulsante per scaricarlo e iniziare la partita.
 - Ripresa delle stesse cartelle caricando un PDF creato da questa pagina o incollando il codice partita stampato sul PDF: il PDF contiene il seme del mazzo, quindi le stesse cartelle vengono rigenerate e verificate con un checksum anche dopo aver svuotato il browser o su un altro dispositivo.
 - URL condivisibile: il codice partita viaggia in `?seed=`, così lo stesso mazzo si riapre o si passa a un altro dispositivo senza PDF.
+- Il codice partita resta visibile sopra la partita, anche tornando dal tabellone, con un pulsante per copiarlo.
 - Quattro temi di stampa: Classico, Natale, Crema e Bianco e nero.
 - Ultimi 12 numeri estratti sotto il tabellone, come nella modalità principale.
 - Ambo, terna, quaterna, cinquina e bingo cercati solo sulle cartelle attive e assegnati una volta sola, alla prima estrazione che li raggiunge; tutte le cartelle che lo raggiungono in quella estrazione vengono annunciate.

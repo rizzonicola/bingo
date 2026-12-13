@@ -8,6 +8,29 @@
 }
 .cards-trigger { min-width: 0; }
 .cards-trigger .icon { flex: 0 0 auto; }
+.game-code {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 12px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  background: var(--surface);
+  font-size: 13px;
+}
+.game-code__label { color: var(--muted); font-weight: 600; }
+.game-code__value {
+  color: var(--ink);
+  font: inherit;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: .01em;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+.game-code__copy { min-height: 28px; }
+.game-code__status { color: var(--muted); font-size: 12.5px; }
 
 /* Setup */
 .setup { flex: 1; }
@@ -203,15 +226,6 @@
 .setup-code__input[aria-invalid="true"] { border-color: var(--danger); }
 .setup-code__button { min-height: 44px; padding: 0 18px; }
 .setup-code__hint { margin: 0; text-align: left; }
-.setup-ready__code {
-  margin: -4px 0 0;
-  color: var(--muted);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: .02em;
-  user-select: all;
-  word-break: break-all;
-}
 .setup-progress,
 .setup-ready {
   display: flex;
