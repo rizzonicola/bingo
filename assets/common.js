@@ -172,6 +172,35 @@
     }
   }
 
+  function createDrawCooldown({ button, label, duration, text }) {
+    let timer = null;
+
+    function render() {
+      const active = timer !== null;
+      if (active) button.setAttribute('aria-disabled', 'true');
+      else button.removeAttribute('aria-disabled');
+      button.classList.toggle('is-cooling', active);
+      label.textContent = text(active);
+    }
+
+    function clear() {
+      if (timer !== null) {
+        root.clearTimeout(timer);
+        timer = null;
+      }
+      render();
+    }
+
+    function start() {
+      if (timer !== null) root.clearTimeout(timer);
+      timer = root.setTimeout(clear, duration);
+      render();
+    }
+
+    button.style.setProperty('--draw-cooldown', `${duration}ms`);
+    return { start, clear, render, active: () => timer !== null };
+  }
+
   function bindShortcut({ drawButton, canDraw = () => true, draw }) {
     document.addEventListener('keydown', event => {
       if (event.repeat || event.defaultPrevented) return;
@@ -203,6 +232,7 @@
     applyLanguage,
     syncControls,
     bindSettings,
+    createDrawCooldown,
     openDialog,
     closeDialog,
     syncModalLock,

@@ -16,6 +16,7 @@
     applyLanguage: applyLanguageToPage,
     syncControls,
     bindSettings,
+    createDrawCooldown,
     openDialog,
     closeDialog,
     syncModalLock,
@@ -81,7 +82,6 @@
   let prefs = loadPrefs();
   let resolvedLang = prefs.lang === 'system' ? systemLang : prefs.lang;
   let drawn = loadDrawn();
-  let drawCooldown = null;
 
   const dom = {
     board: document.getElementById('board'),
@@ -111,6 +111,13 @@
     themeInputs: [...document.querySelectorAll('input[name="theme"]')],
   };
 
+  const cooldown = createDrawCooldown({
+    button: dom.drawButton,
+    label: dom.drawButtonLabel,
+    duration: DRAW_COOLDOWN_MS,
+    text: active => t(active ? 'drawCooldown' : 'draw'),
+  });
+
   const ui = globalThis.BingoBoardUi.create({
     board: dom.board,
     recentList: dom.historyList,
@@ -135,7 +142,6 @@
 
   function init() {
     ui.build();
-    dom.drawButton.style.setProperty('--draw-cooldown', `${DRAW_COOLDOWN_MS}ms`);
     syncControls(prefs, dom);
     applyTheme();
     applyLanguage();
@@ -155,11 +161,11 @@
     ui.renderDrawn(drawn, animate);
     ui.renderTally(drawn);
     ui.renderStage(drawn, animate);
-    dom.drawButtonLabel.textContent = t(drawCooldown !== null ? 'drawCooldown' : 'draw');
+    cooldown.render();
   }
 
   function drawNumber() {
-    if (drawn.length >= TOTAL || drawCooldown !== null) return;
+    if (drawn.length >= TOTAL || cooldown.active()) return;
 
     const remaining = [];
     for (let n = 1; n <= TOTAL; n += 1) {
@@ -170,32 +176,13 @@
     drawn = [...drawn, number];
     persistState();
     render({ animate: true });
-    startDrawCooldown();
+    if (drawn.length < TOTAL) cooldown.start();
     announce(t('drawAnnounce', number, TOTAL - drawn.length, neapolitanName(number)));
-  }
-
-  function startDrawCooldown() {
-    if (drawn.length >= TOTAL) return;
-    clearDrawCooldown();
-    drawCooldown = window.setTimeout(clearDrawCooldown, DRAW_COOLDOWN_MS);
-    dom.drawButton.setAttribute('aria-disabled', 'true');
-    dom.drawButton.classList.add('is-cooling');
-    dom.drawButtonLabel.textContent = t('drawCooldown');
-  }
-
-  function clearDrawCooldown() {
-    if (drawCooldown !== null) {
-      window.clearTimeout(drawCooldown);
-      drawCooldown = null;
-    }
-    dom.drawButton.removeAttribute('aria-disabled');
-    dom.drawButton.classList.remove('is-cooling');
-    dom.drawButtonLabel.textContent = t('draw');
   }
 
   function resetGame() {
     drawn = [];
-    clearDrawCooldown();
+    cooldown.clear();
     persistState();
     render();
     announce(t('resetAnnounce'));
@@ -258,7 +245,7 @@
 
     bindShortcut({
       drawButton: dom.drawButton,
-      canDraw: () => drawCooldown === null,
+      canDraw: () => !cooldown.active(),
       draw: drawNumber,
     });
 

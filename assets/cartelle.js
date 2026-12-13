@@ -17,6 +17,7 @@
     applyLanguage: applyLanguageToPage,
     syncControls,
     bindSettings,
+    createDrawCooldown,
     openDialog,
     closeDialog,
     syncModalLock,
@@ -315,7 +316,6 @@
   let pendingPdf = null;
   let cardsPage = 0;
   let busy = false;
-  let drawCooldown = null;
 
   const dom = {
     pageTitle: document.getElementById('page-title'),
@@ -394,6 +394,13 @@
     themeInputs: [...document.querySelectorAll('input[name="theme"]')],
   };
 
+  const cooldown = createDrawCooldown({
+    button: dom.drawButton,
+    label: dom.drawButtonLabel,
+    duration: DRAW_COOLDOWN_MS,
+    text: active => t(active ? 'drawCooldown' : 'draw'),
+  });
+
   const ui = globalThis.BingoBoardUi.create({
     board: dom.board,
     recentList: dom.recentList,
@@ -421,7 +428,6 @@
     buildThemeChoices();
     dom.cardCount.min = String(Cards.MIN_CARDS);
     dom.cardCount.max = String(Cards.MAX_CARDS);
-    dom.drawButton.style.setProperty('--draw-cooldown', `${DRAW_COOLDOWN_MS}ms`);
     setSetupState('form');
     syncControls(prefs, dom);
     applyTheme();
@@ -553,7 +559,7 @@
     ui.renderDrawn(game.drawn, animateDraw);
     ui.renderTally(game.drawn);
     ui.renderStage(game.drawn, animateDraw);
-    dom.drawButtonLabel.textContent = t(drawCooldown !== null ? 'drawCooldown' : 'draw');
+    cooldown.render();
     dom.cardsButtonLabel.textContent = t('cardsTrigger', game.cards.length - game.disabled.length);
     updateLatestPrizes(animatePrizes);
     updatePreviousPrizes();
@@ -645,7 +651,7 @@
   }
 
   function drawNumber() {
-    if (!game || game.drawn.length >= TOTAL || drawCooldown !== null) return;
+    if (!game || game.drawn.length >= TOTAL || cooldown.active()) return;
 
     const remaining = [];
     for (let n = 1; n <= TOTAL; n += 1) {
@@ -658,7 +664,7 @@
 
     persistGame();
     render({ animateDraw: true, animatePrizes: true });
-    startDrawCooldown();
+    if (game.drawn.length < TOTAL) cooldown.start();
 
     let message = t('drawAnnounce', number, TOTAL - game.drawn.length, neapolitanName(number));
     for (const group of groupAwards(result.awards)) {
@@ -667,28 +673,9 @@
     announce(message);
   }
 
-  function startDrawCooldown() {
-    if (game.drawn.length >= TOTAL) return;
-    clearDrawCooldown();
-    drawCooldown = window.setTimeout(clearDrawCooldown, DRAW_COOLDOWN_MS);
-    dom.drawButton.setAttribute('aria-disabled', 'true');
-    dom.drawButton.classList.add('is-cooling');
-    dom.drawButtonLabel.textContent = t('drawCooldown');
-  }
-
-  function clearDrawCooldown() {
-    if (drawCooldown !== null) {
-      window.clearTimeout(drawCooldown);
-      drawCooldown = null;
-    }
-    dom.drawButton.removeAttribute('aria-disabled');
-    dom.drawButton.classList.remove('is-cooling');
-    dom.drawButtonLabel.textContent = t('draw');
-  }
-
   function resetGame() {
     if (!game) return;
-    clearDrawCooldown();
+    cooldown.clear();
     game = State.reset(game);
     persistGame();
     render();
@@ -773,6 +760,7 @@
   }
 
   function enterGame(cards, theme, seed, lang, message) {
+    cooldown.clear();
     game = State.createGame(cards, theme, seed, lang);
     pendingPdf = null;
     cardsPage = 0;
@@ -995,7 +983,7 @@
   }
 
   function confirmNewCards() {
-    clearDrawCooldown();
+    cooldown.clear();
     game = null;
     pendingPdf = null;
     cardsPage = 0;
@@ -1183,7 +1171,7 @@
 
     bindShortcut({
       drawButton: dom.drawButton,
-      canDraw: () => Boolean(game) && !pendingPdf && drawCooldown === null,
+      canDraw: () => Boolean(game) && !pendingPdf && !cooldown.active(),
       draw: drawNumber,
     });
 
