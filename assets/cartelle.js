@@ -68,15 +68,12 @@
       pdfOnly: 'Solo per il PDF.',
       generate: 'Genera le cartelle',
       download: 'Scarica il PDF',
-      receiptsToggle: 'Aggiungi le ricevute',
-      receiptsHint: 'Una ricevuta per cartella con il QR per aprirla sul telefono: 12 per foglio A4, con linee di taglio.',
-      receiptsDownload: 'Scarica solo le ricevute',
+      receiptsDownload: 'Scarica le ricevute',
       preparing: 'Preparo le cartelle…',
       generating: (done, total) => `Genero ${done} di ${total} cartelle…`,
       generatingPdf: 'Preparo il PDF…',
       readyTitle: n => `${n} cartelle pronte.`,
-      readyNote: 'Scarica il PDF e stampalo. Poi chiama i numeri da qui.',
-      readyNoteReceipts: 'Il PDF include le ricevute. Stampalo e poi chiama i numeri da qui.',
+      readyNote: 'Scarica il PDF delle cartelle e stampalo. Le ricevute sono un download separato. Poi chiama i numeri da qui.',
       changeCount: 'Cambia numero',
       setupNote: 'PDF A4 · 3 cartelle per pagina. La generazione può richiedere qualche secondo.',
       importNote: 'Hai già un PDF o un codice partita? Riprendi le stesse cartelle.',
@@ -201,15 +198,12 @@
       pdfOnly: 'For the PDF only.',
       generate: 'Generate cards',
       download: 'Download PDF',
-      receiptsToggle: 'Add the receipts',
-      receiptsHint: 'One receipt per card with a QR code to open it on your phone: 12 per A4 sheet, with cut lines.',
-      receiptsDownload: 'Download receipts only',
+      receiptsDownload: 'Download receipts',
       preparing: 'Preparing the cards…',
       generating: (done, total) => `Generating ${done} of ${total} cards…`,
       generatingPdf: 'Preparing the PDF…',
       readyTitle: n => `${n} cards ready.`,
-      readyNote: 'Download the PDF and print it. Then call the numbers from here.',
-      readyNoteReceipts: 'The PDF includes the receipts. Print it, then call the numbers from here.',
+      readyNote: 'Download and print the cards PDF. Receipts are a separate download. Then call the numbers from here.',
       changeCount: 'Change number',
       setupNote: 'A4 PDF · 3 cards per page. Generation can take a few seconds.',
       importNote: 'Already have a PDF or a game code? Load the same cards.',
@@ -332,15 +326,12 @@
       pdfOnly: 'Pour le PDF uniquement.',
       generate: 'Générer les cartes',
       download: 'Télécharger le PDF',
-      receiptsToggle: 'Ajouter les reçus',
-      receiptsHint: 'Un reçu par carte avec le QR code pour l’ouvrir sur votre téléphone : 12 par feuille A4, avec lignes de découpe.',
-      receiptsDownload: 'Télécharger uniquement les reçus',
+      receiptsDownload: 'Télécharger les reçus',
       preparing: 'Préparation des cartes…',
       generating: (done, total) => `Génération de ${done} cartes sur ${total}…`,
       generatingPdf: 'Préparation du PDF…',
       readyTitle: n => `${n} cartes prêtes.`,
-      readyNote: 'Téléchargez le PDF et imprimez-le. Ensuite, tirez les numéros ici.',
-      readyNoteReceipts: 'Le PDF contient les reçus. Imprimez-le, puis tirez les numéros ici.',
+      readyNote: 'Téléchargez et imprimez le PDF des cartes. Les reçus se téléchargent séparément. Ensuite, tirez les numéros ici.',
       changeCount: 'Changer le nombre',
       setupNote: 'PDF A4 · 3 cartes par page. La génération peut prendre quelques secondes.',
       importNote: 'Vous avez déjà un PDF ou un code de partie ? Reprenez les mêmes cartes.',
@@ -491,7 +482,6 @@
     printLabel: document.getElementById('print-label'),
     themeChoices: document.getElementById('theme-choices'),
     downloadButton: document.getElementById('download-button'),
-    includeReceipts: document.getElementById('include-receipts'),
     setupReceiptsButton: document.getElementById('setup-receipts-button'),
     importButton: document.getElementById('import-button'),
     importInput: document.getElementById('import-input'),
@@ -673,7 +663,7 @@
   function renderReadyTitle() {
     if (!game) return;
     dom.setupReadyTitle.textContent = t('readyTitle', formatNumber(game.cards.length));
-    dom.setupReadyNote.textContent = t(pendingPdf && pendingPdf.receipts ? 'readyNoteReceipts' : 'readyNote');
+    dom.setupReadyNote.textContent = t('readyNote');
   }
 
   async function copyText(value, successKey) {
@@ -1388,12 +1378,10 @@
 
       const label = Pdf.cleanLabel(dom.printLabel.value);
       dom.printLabel.value = label;
-      const receipts = dom.includeReceipts.checked;
-      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang, label, receipts });
+      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang, label });
       pendingPdf = {
         blob: new Blob([pdf], { type: 'application/pdf' }),
         filename: Pdf.pdfFilename(count, label),
-        receipts,
       };
       commitGame(State.createGame(cards, selectedTheme, seed, resolvedLang, label));
       setUrlCode(gameCode());

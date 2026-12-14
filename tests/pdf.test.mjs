@@ -158,15 +158,17 @@ test('builds a receipt sheet with one QR per card', () => {
   assert.equal(deck.label, 'SERA 01');
 });
 
-test('appends receipts to the card PDF only when asked', () => {
-  const plain = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
-  assert.equal(plain.includes('ImageMask'), false);
-  assert.match(plain, /\/Count 2\b/);
+test('keeps cards and receipts as separate downloads', () => {
+  const cardsPdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it', receipts: true });
+  assert.equal(cardsPdf.includes('ImageMask'), false);
+  assert.match(cardsPdf, /\/Count 2\b/);
+  assert.ok(cardsPdf.includes('/Title (Bingo - 5 cartelle)'));
 
-  const combined = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it', receipts: true });
-  assert.match(combined, /\/Count 3\b/);
-  assert.equal((combined.match(/\/ImageMask true/g) || []).length, 5);
-  assert.equal(Pdf.parseDeck(combined).cards.length, 5);
+  const receiptsPdf = Pdf.buildReceipts({ cards, seed: SEED, theme: 'classico', lang: 'it' });
+  assert.match(receiptsPdf, /\/Count 1\b/);
+  assert.equal((receiptsPdf.match(/\/ImageMask true/g) || []).length, 5);
+  assert.ok(receiptsPdf.includes('/Title (Bingo - 5 ricevute)'));
+  assert.equal(Pdf.parseDeck(receiptsPdf).cards.length, 5);
 });
 
 test('paginates receipts twelve per sheet', () => {

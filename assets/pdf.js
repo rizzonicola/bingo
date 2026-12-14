@@ -136,14 +136,14 @@
   }
 
   function buildPdf(options) {
-    return build(options, { cards: true, receipts: Boolean(options && options.receipts) });
+    return build(options, false);
   }
 
   function buildReceipts(options) {
-    return build(options, { cards: false, receipts: true });
+    return build(options, true);
   }
 
-  function build(options, output) {
+  function build(options, receiptsOnly) {
     const { cards, seed, theme, lang, label } = options || {};
     const Cards = root.BingoCards;
     const Qr = root.BingoQr;
@@ -166,7 +166,7 @@
     const cardPageCount = Math.ceil(cards.length / CARDS_PER_PAGE);
     const deckCode = Cards.deckCode(seed, cards);
     const printLabel = cleanLabel(label);
-    const title = output.cards ? pdfTitle(cards.length, code) : receiptTitle(cards.length, code);
+    const title = receiptsOnly ? receiptTitle(cards.length, code) : pdfTitle(cards.length, code);
 
     const objects = [];
     const add = body => {
@@ -193,7 +193,7 @@
     objects[0] = `<< /Type /Catalog /Pages 2 0 R /BingoSeed ${seedNumber} 0 R >>`;
 
     const qrImages = [];
-    if (output.receipts) {
+    if (receiptsOnly) {
       if (!Qr) throw new Error('QR module is unavailable.');
       for (let index = 0; index < cards.length; index += 1) {
         const qr = Qr.encode(receiptLink(deckCode, index + 1));
@@ -207,7 +207,7 @@
     }
 
     const kids = [];
-    if (output.cards) {
+    if (!receiptsOnly) {
       for (let page = 0; page < cardPageCount; page += 1) {
         const pageCards = cards.slice(page * CARDS_PER_PAGE, (page + 1) * CARDS_PER_PAGE);
         const content = pageContent(pageCards, page * CARDS_PER_PAGE, labels, palette, deckCode, printLabel);
@@ -220,7 +220,7 @@
       }
     }
 
-    if (output.receipts) {
+    if (receiptsOnly) {
       const receiptPageCount = Math.ceil(cards.length / RECEIPTS_PER_PAGE);
       for (let page = 0; page < receiptPageCount; page += 1) {
         const start = page * RECEIPTS_PER_PAGE;

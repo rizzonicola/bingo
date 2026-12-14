@@ -201,7 +201,6 @@
 }
 .custom-input::placeholder,
 .setup-code__input::placeholder { color: var(--muted); opacity: .7; }
-.setup-receipts { text-align: left; }
 .setup-download { min-height: 56px; }
 .setup-submit {
   display: flex;

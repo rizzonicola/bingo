@@ -233,18 +233,6 @@
         </fieldset>
 
         <div class="setup-submit" id="setup-submit">
-          <label class="toggle setup-receipts">
-            <input class="sr-only" type="checkbox" id="include-receipts" aria-labelledby="receipts-toggle-label" aria-describedby="receipts-hint">
-            <span class="toggle__body">
-              <span class="toggle__copy">
-                <span class="toggle__label" id="receipts-toggle-label" data-i18n="receiptsToggle">Aggiungi le ricevute</span>
-                <small id="receipts-hint" data-i18n="receiptsHint">Una ricevuta per cartella con il QR per aprirla sul telefono: 12 per foglio A4, con linee di taglio.</small>
-              </span>
-              <span class="toggle__switch" aria-hidden="true">
-                <span class="toggle__thumb"></span>
-              </span>
-            </span>
-          </label>
           <button class="btn-draw setup-download" type="submit" id="download-button">
             <svg class="btn-draw__icon" viewBox="0 0 24 24" aria-hidden="true">
               <rect x="3.5" y="3.5" width="7" height="7" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.8"/>
@@ -304,9 +292,9 @@
             </svg>
             <span data-i18n="download">Scarica il PDF</span>
           </button>
-          <p class="setup-note" id="setup-ready-note" data-i18n="readyNote">Scarica il PDF e stampalo. Poi chiama i numeri da qui.</p>
+          <p class="setup-note" id="setup-ready-note" data-i18n="readyNote">Scarica il PDF delle cartelle e stampalo. Le ricevute sono un download separato. Poi chiama i numeri da qui.</p>
           <div class="setup-ready__actions">
-            <button class="btn-secondary" type="button" id="setup-receipts-button" data-i18n="receiptsDownload">Scarica solo le ricevute</button>
+            <button class="btn-secondary" type="button" id="setup-receipts-button" data-i18n="receiptsDownload">Scarica le ricevute</button>
             <button class="text-button setup-change" type="button" id="change-count" data-i18n="changeCount">Cambia numero</button>
           </div>
         </div>
@@ -538,7 +526,7 @@
     <div class="drawer__foot cards-drawer__foot">
       <div class="cards-drawer__utils">
         <button class="btn-secondary" type="button" id="redownload-button" data-i18n="redownload">Scarica di nuovo il PDF</button>
-        <button class="btn-secondary" type="button" id="receipts-button" data-i18n="receiptsDownload">Scarica solo le ricevute</button>
+        <button class="btn-secondary" type="button" id="receipts-button" data-i18n="receiptsDownload">Scarica le ricevute</button>
         <button class="text-button text-button--danger" type="button" id="new-cards-button" data-i18n="newCards">Nuove cartelle</button>
       </div>
       <button class="btn-secondary btn-secondary--wide" type="button" data-close data-i18n="done">Fatto</button>

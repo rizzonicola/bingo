@@ -27,7 +27,7 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 ### Cartelle
 
 - Da 1 a 5.000 cartelle numerate, tre per pagina A4, con testata nel colore del tema, logo vettoriale e riferimento a `bingo.poppi.cc`, e con un PDF scaricato direttamente (senza dialogo di stampa).
-- Ricevute di ritiro: una per cartella, dodici per foglio A4, attaccate e separate da linee di taglio continue, con fondo bianco e QR da 24 mm che apre la cartella digitale sul telefono. Si uniscono al PDF delle cartelle con l'opzione nel setup oppure si scaricano da sole, anche a partita aperta dal pannello Cartelle.
+- Ricevute di ritiro: una per cartella, dodici per foglio A4, attaccate e separate da linee di taglio continue, con fondo bianco e QR da 24 mm che apre la cartella digitale sul telefono. Si scaricano sempre come PDF separato, nello stato pronto o dal pannello Cartelle: cartelle e ricevute non si uniscono mai nello stesso file.
 - Etichetta facoltativa di sessione (fino a 24 caratteri, senza accenti), stampata in alto su ogni cartella; resta nel PDF e nella partita salvata, quindi torna anche riscaricando o reimportando il PDF.
 - Generazione a blocchi con avanzamento visibile; quando il PDF è pronto compare il pulsante per scaricarlo e iniziare la partita.
 - Ripresa delle stesse cartelle caricando un PDF creato da questa pagina o incollando il codice partita stampato sul PDF: il PDF contiene il seme del mazzo, quindi le stesse cartelle vengono rigenerate e verificate con un checksum anche dopo aver svuotato il browser o su un altro dispositivo.
