@@ -27,6 +27,7 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 ### Cartelle
 
 - Da 1 a 5.000 cartelle numerate, tre per pagina A4, con testata nel colore del tema, logo vettoriale e riferimento a `bingo.poppi.cc`, e con un PDF scaricato direttamente (senza dialogo di stampa).
+- Ricevute di ritiro: una per cartella, quindici per foglio A4, con QR che apre la cartella digitale sul telefono. Si uniscono al PDF delle cartelle con l'opzione nel setup oppure si scaricano da sole, anche a partita aperta dal pannello Cartelle.
 - Etichetta facoltativa di sessione (fino a 24 caratteri, senza accenti), stampata in alto su ogni cartella; resta nel PDF e nella partita salvata, quindi torna anche riscaricando o reimportando il PDF.
 - Generazione a blocchi con avanzamento visibile; quando il PDF è pronto compare il pulsante per scaricarlo e iniziare la partita.
 - Ripresa delle stesse cartelle caricando un PDF creato da questa pagina o incollando il codice partita stampato sul PDF: il PDF contiene il seme del mazzo, quindi le stesse cartelle vengono rigenerate e verificate con un checksum anche dopo aver svuotato il browser o su un altro dispositivo.
@@ -43,6 +44,7 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 ### Comune
 
 - Lingua: italiano (predefinito), sistema, inglese, francese.
+- Tempo tra i numeri: 0,5 secondi (predefinito), 1 o 2 secondi, con la stessa pausa animata sul pulsante di estrazione in tabellone e cartelle.
 - Colore: sistema, chiaro, scuro, Natale, Crema, Rosso. Le tre varianti natalizie aggiungono pino, oro, crema, rosso e piccoli dettagli illustrati, senza cambiare gerarchia né struttura.
 - Funziona senza build, senza framework e senza dipendenze esterne. Il font Gabarito è self-hosted con licenza OFL.
 
@@ -66,6 +68,7 @@ assets/names.js       nomi napoletani condivisi
 assets/core.js        generazione deterministica dal seme, checksum, validazione e codici
 assets/prizes.js      soglie dei premi e sincronizzazione silenziosa
 assets/pdf.js         palette di stampa, scrittore e lettore del seme nel PDF A4
+assets/qr.js          encoder QR offline per le ricevute (byte mode, versione 4-L)
 assets/fonts/         Gabarito (woff2) e licenza
 assets/privacy.js     selezione della lingua nell'informativa privacy
 tests/                test Node dei moduli puri

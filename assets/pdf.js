@@ -15,6 +15,15 @@
   const TOP_MARGIN = (PAGE_H - (CARDS_PER_PAGE * CARD_H + (CARDS_PER_PAGE - 1) * GAP)) / 2;
   const SITE = 'bingo.poppi.cc';
   const MAX_LABEL = 24;
+  const RECEIPT_COLUMNS = 3;
+  const RECEIPT_ROWS = 5;
+  const RECEIPTS_PER_PAGE = RECEIPT_COLUMNS * RECEIPT_ROWS;
+  const RECEIPT_MARGIN = 32;
+  const RECEIPT_GAP = 10;
+  const RECEIPT_W = (PAGE_W - RECEIPT_MARGIN * 2 - (RECEIPT_COLUMNS - 1) * RECEIPT_GAP) / RECEIPT_COLUMNS;
+  const RECEIPT_H = (PAGE_H - RECEIPT_MARGIN * 2 - (RECEIPT_ROWS - 1) * RECEIPT_GAP) / RECEIPT_ROWS;
+  const RECEIPT_QR = 58;
+  const RECEIPT_QR_PANEL = RECEIPT_QR + 14;
 
   const THEMES = {
     classico: {
@@ -58,9 +67,42 @@
   const THEME_IDS = Object.keys(THEMES);
   // Keep labels ASCII: stream lengths and xref offsets use JS string length, while the download is UTF-8.
   const LABELS = {
-    it: { card: 'Cartella', title: 'cartelle' },
-    en: { card: 'Card', title: 'cards' },
-    fr: { card: 'Carte', title: 'cartes' },
+    it: {
+      card: 'Cartella',
+      title: 'cartelle',
+      receipt: 'RICEVUTA',
+      receipts: 'ricevute',
+      cardCaption: 'CARTELLA',
+      codeCaption: 'CODICE PARTITA',
+      labelCaption: 'ETICHETTA',
+      scan: 'Inquadra il QR',
+      signature: 'Firma di ritiro',
+      date: 'Data',
+    },
+    en: {
+      card: 'Card',
+      title: 'cards',
+      receipt: 'RECEIPT',
+      receipts: 'receipts',
+      cardCaption: 'CARD',
+      codeCaption: 'GAME CODE',
+      labelCaption: 'LABEL',
+      scan: 'Scan the QR',
+      signature: 'Signature',
+      date: 'Date',
+    },
+    fr: {
+      card: 'Carte',
+      title: 'cartes',
+      receipt: 'RECU',
+      receipts: 'recus',
+      cardCaption: 'CARTE',
+      codeCaption: 'CODE PARTIE',
+      labelCaption: 'ETIQUETTE',
+      scan: 'Scannez le QR',
+      signature: 'Signature',
+      date: 'Date',
+    },
   };
   const DIGIT_WIDTH = 556;
   // Helvetica-Bold advance widths (1/1000 em) for ASCII 32-126, used to size the label chip.
@@ -94,8 +136,18 @@
       .slice(0, MAX_LABEL);
   }
 
-  function buildPdf({ cards, seed, theme, lang, label }) {
+  function buildPdf(options) {
+    return build(options, { cards: true, receipts: Boolean(options && options.receipts) });
+  }
+
+  function buildReceipts(options) {
+    return build(options, { cards: false, receipts: true });
+  }
+
+  function build(options, output) {
+    const { cards, seed, theme, lang, label } = options || {};
     const Cards = root.BingoCards;
+    const Qr = root.BingoQr;
     if (!Cards) throw new Error('Card module is unavailable.');
     if (!Array.isArray(cards) || cards.length < Cards.MIN_CARDS || cards.length > Cards.MAX_CARDS) {
       throw new Error(`A deck must contain ${Cards.MIN_CARDS} to ${Cards.MAX_CARDS} cards.`);
@@ -112,9 +164,10 @@
     const labels = LABELS[code];
     const themeId = THEME_IDS.includes(theme) ? theme : 'classico';
     const palette = THEMES[themeId];
-    const pageCount = Math.ceil(cards.length / CARDS_PER_PAGE);
+    const cardPageCount = Math.ceil(cards.length / CARDS_PER_PAGE);
     const deckCode = Cards.deckCode(seed, cards);
     const printLabel = cleanLabel(label);
+    const title = output.cards ? pdfTitle(cards.length, code) : receiptTitle(cards.length, code);
 
     const objects = [];
     const add = body => {
@@ -126,7 +179,7 @@
     add('');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
     add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-    add(`<< /Title (${pdfString(pdfTitle(cards.length, code))}) /Author (Bingo) /Producer (Bingo) /Subject (Bingo deck ${pdfString(deckCode)}) >>`);
+    add(`<< /Title (${pdfString(title)}) /Author (Bingo) /Producer (Bingo) /Subject (Bingo deck ${pdfString(deckCode)}) >>`);
 
     const payload = SEED_MARKER + JSON.stringify({
       v: DECK_VERSION,
@@ -140,16 +193,48 @@
     const seedNumber = add(`<< /Length ${payload.length} >>\nstream\n${payload}\nendstream`);
     objects[0] = `<< /Type /Catalog /Pages 2 0 R /BingoSeed ${seedNumber} 0 R >>`;
 
+    const qrImages = [];
+    if (output.receipts) {
+      if (!Qr) throw new Error('QR module is unavailable.');
+      for (let index = 0; index < cards.length; index += 1) {
+        const qr = Qr.encode(receiptLink(deckCode, index + 1));
+        const stream = qrStream(qr);
+        qrImages.push(add(
+          `<< /Type /XObject /Subtype /Image /Width ${qr.size} /Height ${qr.size} /ImageMask true ` +
+          `/Decode [1 0] /BitsPerComponent 1 /Filter /ASCIIHexDecode /Length ${stream.length} >>\n` +
+          `stream\n${stream}\nendstream`
+        ));
+      }
+    }
+
     const kids = [];
-    for (let page = 0; page < pageCount; page += 1) {
-      const pageCards = cards.slice(page * CARDS_PER_PAGE, (page + 1) * CARDS_PER_PAGE);
-      const content = pageContent(pageCards, page * CARDS_PER_PAGE, labels, palette, deckCode, printLabel);
-      const contentNumber = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
-      const pageNumber = add(
-        `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
-        `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentNumber} 0 R >>`
-      );
-      kids.push(pageNumber);
+    if (output.cards) {
+      for (let page = 0; page < cardPageCount; page += 1) {
+        const pageCards = cards.slice(page * CARDS_PER_PAGE, (page + 1) * CARDS_PER_PAGE);
+        const content = pageContent(pageCards, page * CARDS_PER_PAGE, labels, palette, deckCode, printLabel);
+        const contentNumber = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+        const pageNumber = add(
+          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
+          `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentNumber} 0 R >>`
+        );
+        kids.push(pageNumber);
+      }
+    }
+
+    if (output.receipts) {
+      const receiptPageCount = Math.ceil(cards.length / RECEIPTS_PER_PAGE);
+      for (let page = 0; page < receiptPageCount; page += 1) {
+        const start = page * RECEIPTS_PER_PAGE;
+        const pageCards = cards.slice(start, start + RECEIPTS_PER_PAGE);
+        const content = receiptPageContent(pageCards.length, start, labels, palette, deckCode, printLabel);
+        const contentNumber = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
+        const xobjects = pageCards.map((card, index) => `/Im${index + 1} ${qrImages[start + index]} 0 R`).join(' ');
+        const pageNumber = add(
+          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
+          `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ${xobjects} >> >> /Contents ${contentNumber} 0 R >>`
+        );
+        kids.push(pageNumber);
+      }
     }
 
     objects[1] = `<< /Type /Pages /Kids [${kids.map(number => `${number} 0 R`).join(' ')}] /Count ${kids.length} >>`;
@@ -250,6 +335,143 @@
     return lines.join('\n');
   }
 
+  function receiptPageContent(count, startIndex, labels, palette, deckCode, label) {
+    const lines = ['q'];
+    const colors = {
+      background: mix(palette.cell, palette.accent, 0.045),
+      border: mix(palette.grid, palette.accent, 0.32),
+      muted: mix(palette.numberInk, palette.cell, 0.36),
+    };
+
+    for (let index = 0; index < count; index += 1) {
+      const row = Math.floor(index / RECEIPT_COLUMNS);
+      const column = index % RECEIPT_COLUMNS;
+      const left = RECEIPT_MARGIN + column * (RECEIPT_W + RECEIPT_GAP);
+      const top = PAGE_H - RECEIPT_MARGIN - row * (RECEIPT_H + RECEIPT_GAP);
+      receiptContent(lines, left, top, startIndex + index + 1, labels, palette, colors, deckCode, label, `Im${index + 1}`);
+    }
+
+    lines.push('Q');
+    return lines.join('\n');
+  }
+
+  function receiptContent(lines, left, top, cardNumber, labels, palette, colors, deckCode, label, imageName) {
+    const right = left + RECEIPT_W;
+    const pad = 10;
+    const bodyTop = top - 29;
+    const qrX = left + pad;
+    const qrY = bodyTop - RECEIPT_QR_PANEL;
+    const columnX = qrX + RECEIPT_QR_PANEL + 10;
+    const columnW = right - pad - columnX;
+
+    lines.push(color(colors.background, false));
+    lines.push(roundedRect(left, top - RECEIPT_H, RECEIPT_W, RECEIPT_H, 7));
+    lines.push('f');
+    lines.push('0.55 w');
+    lines.push(color(colors.border, true));
+    lines.push(roundedRect(left, top - RECEIPT_H, RECEIPT_W, RECEIPT_H, 7));
+    lines.push('S');
+
+    lines.push('1.6 w');
+    lines.push('1 J');
+    lines.push(color(palette.accent, true));
+    lines.push(`${n(left + pad)} ${n(top - 1.9)} m ${n(right - pad)} ${n(top - 1.9)} l S`);
+    lines.push('0 J');
+
+    lines.push(brandMark(left + pad, top - 19, 8.4, palette.accent));
+    lines.push(text('/F2 9.5 Tf', palette.accent, left + pad + 11, top - 16.3, 'bingo'));
+    const receiptLabel = `${labels.receipt} ${receiptNumber(cardNumber)}`;
+    const receiptWidth = textWidth(receiptLabel, 7);
+    lines.push(text('/F2 7 Tf', colors.muted, right - pad - receiptWidth, top - 16.3, receiptLabel));
+
+    dashedLine(lines, left + pad, top - 24.5, right - pad, top - 24.5, colors.border, 0.45);
+
+    lines.push(color(palette.cell, false));
+    lines.push(roundedRect(qrX, qrY, RECEIPT_QR_PANEL, RECEIPT_QR_PANEL, 6));
+    lines.push('f');
+    lines.push('0.4 w');
+    lines.push(color(colors.border, true));
+    lines.push(roundedRect(qrX, qrY, RECEIPT_QR_PANEL, RECEIPT_QR_PANEL, 6));
+    lines.push('S');
+    lines.push('q');
+    lines.push(`${n(RECEIPT_QR)} 0 0 ${n(RECEIPT_QR)} ${n(qrX + 7)} ${n(qrY + 7)} cm`);
+    lines.push(color(palette.numberInk, false));
+    lines.push(`/${imageName} Do`);
+    lines.push('Q');
+
+    lines.push(text('/F1 5.2 Tf', colors.muted, columnX, bodyTop - 4, labels.cardCaption));
+    lines.push(text('/F2 26 Tf', palette.numberInk, columnX, bodyTop - 26, receiptNumber(cardNumber)));
+    lines.push('1.4 w');
+    lines.push(color(palette.accent, true));
+    lines.push(`${n(columnX)} ${n(bodyTop - 30)} m ${n(columnX + 18)} ${n(bodyTop - 30)} l S`);
+
+    let codeTop = bodyTop - (label ? 54 : 50);
+    if (label) {
+      lines.push(text('/F1 5.1 Tf', colors.muted, columnX, bodyTop - 37.5, labels.labelCaption));
+      const fitted = fitText(label, 6, columnW);
+      lines.push(text(`/F2 ${fitted.size} Tf`, palette.accent, columnX, bodyTop - 44.5, fitted.value));
+    }
+    lines.push(text('/F1 5.1 Tf', colors.muted, columnX, codeTop, labels.codeCaption));
+    lines.push(text('/F1 5.2 Tf', palette.numberInk, columnX, codeTop - 6.5, deckCode));
+    lines.push(text('/F1 5.2 Tf', colors.muted, columnX, codeTop - 14.5, labels.scan));
+
+    dashedLine(lines, left + pad, top - 106, right - pad, top - 106, colors.border, 0.45);
+    lines.push(text('/F1 5.1 Tf', colors.muted, left + pad, top - 114.5, labels.signature));
+    const dateWidth = textWidth(labels.date, 5.1);
+    lines.push(text('/F1 5.1 Tf', colors.muted, right - pad - dateWidth, top - 114.5, labels.date));
+    lines.push('0.5 w');
+    lines.push(color(colors.border, true));
+    lines.push(`${n(left + pad)} ${n(top - 119)} m ${n(left + pad + 82)} ${n(top - 119)} l S`);
+    lines.push(`${n(right - pad - 42)} ${n(top - 119)} m ${n(right - pad)} ${n(top - 119)} l S`);
+
+    lines.push(text('/F1 5.2 Tf', colors.muted, left + pad, top - 132, 'Bingo / 1-90'));
+    const siteWidth = textWidth(SITE, 5.2);
+    lines.push(brandMark(right - pad - siteWidth - 9, top - 135.5, 5.5, palette.accent));
+    lines.push(text('/F1 5.2 Tf', colors.muted, right - pad - siteWidth, top - 132, SITE));
+  }
+
+  function receiptLink(deckCode, cardNumber) {
+    return `https://${SITE}/cards.html?seed=${deckCode}&card=${cardNumber}`;
+  }
+
+  function receiptNumber(cardNumber) {
+    return String(cardNumber).padStart(3, '0');
+  }
+
+  function qrStream(qr) {
+    const bytesPerRow = Math.ceil(qr.size / 8);
+    let hex = '';
+    for (let row = 0; row < qr.size; row += 1) {
+      const rowBytes = new Uint8Array(bytesPerRow);
+      for (let column = 0; column < qr.size; column += 1) {
+        if (qr.modules[row][column]) rowBytes[column >> 3] |= 0x80 >> (column & 7);
+      }
+      for (const value of rowBytes) hex += value.toString(16).padStart(2, '0');
+    }
+    return `${hex}>`;
+  }
+
+  function fitText(value, size, maxWidth) {
+    const source = String(value);
+    if (textWidth(source, size) <= maxWidth) return { value: source, size };
+    for (let candidate = size - 0.2; candidate >= 4.6; candidate -= 0.2) {
+      if (textWidth(source, candidate) <= maxWidth) return { value: source, size: candidate };
+    }
+    let shortened = source;
+    while (shortened.length > 3 && textWidth(`${shortened}...`, 4.6) > maxWidth) {
+      shortened = shortened.slice(0, -1);
+    }
+    return { value: `${shortened}...`, size: 4.6 };
+  }
+
+  function dashedLine(lines, x1, y1, x2, y2, rgb, width) {
+    lines.push(`${n(width)} w`);
+    lines.push('[2 2] 0 d');
+    lines.push(color(rgb, true));
+    lines.push(`${n(x1)} ${n(y1)} m ${n(x2)} ${n(y2)} l S`);
+    lines.push('[] 0 d');
+  }
+
   function brandMark(x, y, size, rgb) {
     // The mark's visible bounds are 196 of the SVG's 256 units.
     const u = size / 196;
@@ -333,13 +555,26 @@
     return `Bingo - ${count} ${LABELS[resolveLang(lang)].title}`;
   }
 
-  function pdfFilename(count, label = '') {
-    const slug = cleanLabel(label)
+  function receiptTitle(count, lang) {
+    return `Bingo - ${count} ${LABELS[resolveLang(lang)].receipts}`;
+  }
+
+  function fileSlug(label = '') {
+    return cleanLabel(label)
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-+|-+$/g, '')
       .slice(0, 32);
+  }
+
+  function pdfFilename(count, label = '') {
+    const slug = fileSlug(label);
     return `bingo-cartelle-${count}${slug ? `-${slug}` : ''}.pdf`;
+  }
+
+  function receiptFilename(count, label = '') {
+    const slug = fileSlug(label);
+    return `bingo-ricevute-${count}${slug ? `-${slug}` : ''}.pdf`;
   }
 
   function parseDeck(source) {
@@ -388,9 +623,12 @@
     THEME_IDS,
     cleanLabel,
     buildPdf,
+    buildReceipts,
     parseDeck,
     pdfTitle,
+    receiptTitle,
     pdfFilename,
+    receiptFilename,
   };
 
   root.BingoPdf = api;

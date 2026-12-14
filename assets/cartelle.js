@@ -3,7 +3,6 @@
 
   const {
     TOTAL,
-    DRAW_COOLDOWN_MS,
     PREFS_KEY,
     LANGUAGE_NAMES,
     randomIndex,
@@ -69,11 +68,15 @@
       pdfOnly: 'Solo per il PDF.',
       generate: 'Genera le cartelle',
       download: 'Scarica il PDF',
+      receiptsToggle: 'Aggiungi le ricevute',
+      receiptsHint: 'Una ricevuta per cartella con il QR per aprirla sul telefono: 15 per foglio A4.',
+      receiptsDownload: 'Scarica solo le ricevute',
       preparing: 'Preparo le cartelle…',
       generating: (done, total) => `Genero ${done} di ${total} cartelle…`,
       generatingPdf: 'Preparo il PDF…',
       readyTitle: n => `${n} cartelle pronte.`,
       readyNote: 'Scarica il PDF e stampalo. Poi chiama i numeri da qui.',
+      readyNoteReceipts: 'Il PDF include le ricevute. Stampalo e poi chiama i numeri da qui.',
       changeCount: 'Cambia numero',
       setupNote: 'PDF A4 · 3 cartelle per pagina. La generazione può richiedere qualche secondo.',
       importNote: 'Hai già un PDF o un codice partita? Riprendi le stesse cartelle.',
@@ -161,6 +164,7 @@
       pageRange: (from, to, total) => `${from}–${to} di ${total}`,
       redownload: 'Scarica di nuovo il PDF',
       redownloadError: 'Non è stato possibile scaricare il PDF. Riprova.',
+      receiptsError: 'Non è stato possibile scaricare le ricevute. Riprova.',
       newCards: 'Nuove cartelle',
       newCardsTitle: 'Generare nuove cartelle?',
       newCardsBody: 'La partita in corso e le cartelle attuali vengono eliminate. Le cartelle già stampate non saranno più valide.',
@@ -197,11 +201,15 @@
       pdfOnly: 'For the PDF only.',
       generate: 'Generate cards',
       download: 'Download PDF',
+      receiptsToggle: 'Add the receipts',
+      receiptsHint: 'One receipt per card with a QR code to open it on your phone: 15 per A4 sheet.',
+      receiptsDownload: 'Download receipts only',
       preparing: 'Preparing the cards…',
       generating: (done, total) => `Generating ${done} of ${total} cards…`,
       generatingPdf: 'Preparing the PDF…',
       readyTitle: n => `${n} cards ready.`,
       readyNote: 'Download the PDF and print it. Then call the numbers from here.',
+      readyNoteReceipts: 'The PDF includes the receipts. Print it, then call the numbers from here.',
       changeCount: 'Change number',
       setupNote: 'A4 PDF · 3 cards per page. Generation can take a few seconds.',
       importNote: 'Already have a PDF or a game code? Load the same cards.',
@@ -287,6 +295,7 @@
       pageRange: (from, to, total) => `${from}–${to} of ${total}`,
       redownload: 'Download the PDF again',
       redownloadError: 'Could not download the PDF. Try again.',
+      receiptsError: 'Could not download the receipts. Try again.',
       newCards: 'New cards',
       newCardsTitle: 'Generate new cards?',
       newCardsBody: 'The current game and the current cards will be deleted. Cards already printed will no longer be valid.',
@@ -323,11 +332,15 @@
       pdfOnly: 'Pour le PDF uniquement.',
       generate: 'Générer les cartes',
       download: 'Télécharger le PDF',
+      receiptsToggle: 'Ajouter les reçus',
+      receiptsHint: 'Un reçu par carte avec le QR code pour l’ouvrir sur votre téléphone : 15 par feuille A4.',
+      receiptsDownload: 'Télécharger uniquement les reçus',
       preparing: 'Préparation des cartes…',
       generating: (done, total) => `Génération de ${done} cartes sur ${total}…`,
       generatingPdf: 'Préparation du PDF…',
       readyTitle: n => `${n} cartes prêtes.`,
       readyNote: 'Téléchargez le PDF et imprimez-le. Ensuite, tirez les numéros ici.',
+      readyNoteReceipts: 'Le PDF contient les reçus. Imprimez-le, puis tirez les numéros ici.',
       changeCount: 'Changer le nombre',
       setupNote: 'PDF A4 · 3 cartes par page. La génération peut prendre quelques secondes.',
       importNote: 'Vous avez déjà un PDF ou un code de partie ? Reprenez les mêmes cartes.',
@@ -413,6 +426,7 @@
       pageRange: (from, to, total) => `${from}–${to} sur ${total}`,
       redownload: 'Télécharger à nouveau le PDF',
       redownloadError: 'Impossible de télécharger le PDF. Réessayez.',
+      receiptsError: 'Impossible de télécharger les reçus. Réessayez.',
       newCards: 'Nouvelles cartes',
       newCardsTitle: 'Générer de nouvelles cartes ?',
       newCardsBody: 'La partie en cours et les cartes actuelles seront supprimées. Les cartes déjà imprimées ne seront plus valides.',
@@ -467,6 +481,7 @@
     setupProgressText: document.getElementById('setup-progress-text'),
     setupReady: document.getElementById('setup-ready'),
     setupReadyTitle: document.getElementById('setup-ready-title'),
+    setupReadyNote: document.getElementById('setup-ready-note'),
     startButton: document.getElementById('start-button'),
     changeCount: document.getElementById('change-count'),
     cardCount: document.getElementById('card-count'),
@@ -476,6 +491,8 @@
     printLabel: document.getElementById('print-label'),
     themeChoices: document.getElementById('theme-choices'),
     downloadButton: document.getElementById('download-button'),
+    includeReceipts: document.getElementById('include-receipts'),
+    setupReceiptsButton: document.getElementById('setup-receipts-button'),
     importButton: document.getElementById('import-button'),
     importInput: document.getElementById('import-input'),
     codeInput: document.getElementById('code-input'),
@@ -534,6 +551,7 @@
     settingsLede: document.getElementById('settings-lede'),
     detectedLanguage: document.getElementById('detected-language'),
     namesInput: document.getElementById('neapolitan-names'),
+    paceInputs: [...document.querySelectorAll('input[name="pace"]')],
     cardsDialog: document.getElementById('cards-dialog'),
     cardsSummary: document.getElementById('cards-summary'),
     rangeInput: document.getElementById('range-input'),
@@ -547,6 +565,7 @@
     cardsNext: document.getElementById('cards-next'),
     cardsError: document.getElementById('cards-error'),
     redownloadButton: document.getElementById('redownload-button'),
+    receiptsButton: document.getElementById('receipts-button'),
     newCardsButton: document.getElementById('new-cards-button'),
     resetDialog: document.getElementById('reset-dialog'),
     newCardsDialog: document.getElementById('new-cards-dialog'),
@@ -559,7 +578,7 @@
   const cooldown = createDrawCooldown({
     button: dom.drawButton,
     label: dom.drawButtonLabel,
-    duration: DRAW_COOLDOWN_MS,
+    duration: prefs.pace,
     text: active => t(active ? 'drawCooldown' : 'draw'),
   });
 
@@ -654,6 +673,7 @@
   function renderReadyTitle() {
     if (!game) return;
     dom.setupReadyTitle.textContent = t('readyTitle', formatNumber(game.cards.length));
+    dom.setupReadyNote.textContent = t(pendingPdf && pendingPdf.receipts ? 'readyNoteReceipts' : 'readyNote');
   }
 
   async function copyText(value, successKey) {
@@ -1368,10 +1388,11 @@
 
       const label = Pdf.cleanLabel(dom.printLabel.value);
       dom.printLabel.value = label;
-      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang, label });
+      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang, label, receipts: dom.includeReceipts.checked });
       pendingPdf = {
         blob: new Blob([pdf], { type: 'application/pdf' }),
         filename: Pdf.pdfFilename(count, label),
+        receipts: dom.includeReceipts.checked,
       };
       commitGame(State.createGame(cards, selectedTheme, seed, resolvedLang, label));
       setUrlCode(gameCode());
@@ -1521,6 +1542,26 @@
     link.click();
     link.remove();
     window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  }
+
+  function downloadReceipts(errorNode) {
+    if (!game) return;
+    setNotice(errorNode, '');
+    try {
+      const pdf = Pdf.buildReceipts({
+        cards: game.cards,
+        seed: game.seed,
+        theme: game.printTheme,
+        lang: game.printLang,
+        label: game.printLabel,
+      });
+      downloadBlob(
+        new Blob([pdf], { type: 'application/pdf' }),
+        Pdf.receiptFilename(game.cards.length, game.printLabel)
+      );
+    } catch (error) {
+      setNotice(errorNode, t('receiptsError'));
+    }
   }
 
   function redownloadPdf() {
@@ -1829,6 +1870,7 @@
       onChange: key => {
         if (key === 'lang') applyLanguage();
         else if (key === 'theme') applyTheme();
+        else if (key === 'pace') cooldown.setDuration(prefs.pace);
         else render();
       },
     });
@@ -1844,6 +1886,8 @@
     dom.disableRange.addEventListener('click', () => applyRange('disable'));
     dom.enableRange.addEventListener('click', () => applyRange('enable'));
     dom.redownloadButton.addEventListener('click', redownloadPdf);
+    dom.setupReceiptsButton.addEventListener('click', () => downloadReceipts(dom.setupError));
+    dom.receiptsButton.addEventListener('click', () => downloadReceipts(dom.cardsError));
     dom.newCardsButton.addEventListener('click', openNewCardsDialog);
 
     bindShortcut({

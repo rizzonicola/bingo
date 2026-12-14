@@ -201,6 +201,7 @@
 }
 .custom-input::placeholder,
 .setup-code__input::placeholder { color: var(--muted); opacity: .7; }
+.setup-receipts { text-align: left; }
 .setup-download { min-height: 56px; }
 .setup-submit {
   display: flex;
@@ -328,6 +329,13 @@
   text-wrap: balance;
 }
 .setup-change { margin: 0; }
+.setup-ready__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
 @media (prefers-reduced-motion: reduce) {
   .setup-spinner { display: none; }
 }

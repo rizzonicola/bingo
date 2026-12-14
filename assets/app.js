@@ -3,7 +3,6 @@
 
   const {
     TOTAL,
-    DRAW_COOLDOWN_MS,
     PREFS_KEY,
     LANGUAGE_NAMES,
     randomIndex,
@@ -111,6 +110,7 @@
     settingsLede: document.getElementById('settings-lede'),
     detectedLanguage: document.getElementById('detected-language'),
     namesInput: document.getElementById('neapolitan-names'),
+    paceInputs: [...document.querySelectorAll('input[name="pace"]')],
     shortcut: document.querySelector('.shortcut'),
     liveRegion: document.getElementById('live-region'),
     languageInputs: [...document.querySelectorAll('input[name="language"]')],
@@ -120,7 +120,7 @@
   const cooldown = createDrawCooldown({
     button: dom.drawButton,
     label: dom.drawButtonLabel,
-    duration: DRAW_COOLDOWN_MS,
+    duration: prefs.pace,
     text: active => t(active ? 'drawCooldown' : 'draw'),
   });
 
@@ -245,6 +245,7 @@
       onChange: key => {
         if (key === 'lang') applyLanguage();
         else if (key === 'theme') applyTheme();
+        else if (key === 'pace') cooldown.setDuration(prefs.pace);
         else render();
       },
     });

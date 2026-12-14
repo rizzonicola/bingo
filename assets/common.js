@@ -2,7 +2,8 @@
   'use strict';
 
   const TOTAL = 90;
-  const DRAW_COOLDOWN_MS = 1000;
+  const DRAW_COOLDOWN_MS = 500;
+  const DRAW_PACES = [500, 1000, 2000];
   const PREFS_KEY = 'tombola.prefs.v1';
   const LANGUAGES = ['it', 'en', 'fr'];
   const THEMES = ['system', 'light', 'dark', 'christmas', 'christmas-light', 'christmas-red'];
@@ -61,6 +62,7 @@
       lang: ['system', ...LANGUAGES].includes(stored.lang) ? stored.lang : 'it',
       theme: THEMES.includes(stored.theme) ? stored.theme : 'system',
       names: stored.names === true,
+      pace: DRAW_PACES.includes(stored.pace) ? stored.pace : DRAW_COOLDOWN_MS,
     };
   }
 
@@ -117,13 +119,14 @@
     if (element) element.setAttribute('content', value);
   }
 
-  function syncControls(prefs, { languageInputs, themeInputs, namesInput }) {
+  function syncControls(prefs, { languageInputs, themeInputs, namesInput, paceInputs = [] }) {
     languageInputs.forEach(input => { input.checked = input.value === prefs.lang; });
     themeInputs.forEach(input => { input.checked = input.value === prefs.theme; });
+    paceInputs.forEach(input => { input.checked = Number(input.value) === prefs.pace; });
     namesInput.checked = prefs.names;
   }
 
-  function bindSettings(prefs, { languageInputs, themeInputs, namesInput }, { persistPrefs, onChange }) {
+  function bindSettings(prefs, { languageInputs, themeInputs, namesInput, paceInputs = [] }, { persistPrefs, onChange }) {
     languageInputs.forEach(input => {
       input.addEventListener('change', () => {
         if (!input.checked) return;
@@ -144,6 +147,14 @@
       prefs.names = namesInput.checked;
       persistPrefs();
       onChange('names');
+    });
+    paceInputs.forEach(input => {
+      input.addEventListener('change', () => {
+        if (!input.checked) return;
+        prefs.pace = Number(input.value);
+        persistPrefs();
+        onChange('pace');
+      });
     });
   }
 
@@ -174,6 +185,7 @@
 
   function createDrawCooldown({ button, label, duration, text }) {
     let timer = null;
+    let durationMs = duration;
 
     function render() {
       const active = timer !== null;
@@ -191,14 +203,19 @@
       render();
     }
 
+    function setDuration(ms) {
+      durationMs = ms;
+      button.style.setProperty('--draw-cooldown', `${ms}ms`);
+    }
+
     function start() {
       if (timer !== null) root.clearTimeout(timer);
-      timer = root.setTimeout(clear, duration);
+      timer = root.setTimeout(clear, durationMs);
       render();
     }
 
-    button.style.setProperty('--draw-cooldown', `${duration}ms`);
-    return { start, clear, render, active: () => timer !== null };
+    setDuration(duration);
+    return { start, clear, render, setDuration, active: () => timer !== null };
   }
 
   function bindShortcut({ drawButton, canDraw = () => true, draw }) {
@@ -218,6 +235,7 @@
   root.BingoCommon = {
     TOTAL,
     DRAW_COOLDOWN_MS,
+    DRAW_PACES,
     PREFS_KEY,
     LANGUAGES,
     LANGUAGE_NAMES,

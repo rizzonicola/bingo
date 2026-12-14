@@ -1,10 +1,12 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import '../assets/core.js';
+import '../assets/qr.js';
 import '../assets/pdf.js';
 
 const Cards = globalThis.BingoCards;
 const Pdf = globalThis.BingoPdf;
+const Qr = globalThis.BingoQr;
 
 const SEED = '00000009';
 const cards = Cards.generate(5, Cards.seededRandom(SEED));
@@ -136,6 +138,75 @@ test('embeds a seed that round-trips through parseDeck', () => {
   assert.equal(deck.lang, 'en');
   assert.equal(Pdf.parseDeck(pdf.replace('"lang":"en"', '"lang":"__proto__"')).lang, 'it');
   assert.equal(Pdf.parseDeck(pdf.replace('"theme":"natale"', '"theme":"__proto__"')).theme, 'classico');
+});
+
+test('builds a receipt sheet with one QR per card', () => {
+  const pdf = Pdf.buildReceipts({ cards, seed: SEED, theme: 'classico', lang: 'it', label: 'SERA 01' });
+  assert.ok(pdf.startsWith('%PDF-1.4'));
+  assert.ok(pdf.endsWith('%%EOF\n'));
+  assert.equal(/[^\x00-\x7F]/.test(pdf), false);
+  assert.match(pdf, /\/Count 1\b/);
+  assert.equal((pdf.match(/\/Subtype \/Image /g) || []).length, 5);
+  assert.equal((pdf.match(/\/ImageMask true/g) || []).length, 5);
+  assert.ok(pdf.includes('/Title (Bingo - 5 ricevute)'));
+  assert.ok(pdf.includes('(RICEVUTA 001) Tj'));
+  assert.ok(pdf.includes('(RICEVUTA 005) Tj'));
+  const deck = Pdf.parseDeck(pdf);
+  assert.deepEqual(deck.cards, cards);
+  assert.equal(deck.label, 'SERA 01');
+});
+
+test('appends receipts to the card PDF only when asked', () => {
+  const plain = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it' });
+  assert.equal(plain.includes('ImageMask'), false);
+  assert.match(plain, /\/Count 2\b/);
+
+  const combined = Pdf.buildPdf({ cards, seed: SEED, theme: 'classico', lang: 'it', receipts: true });
+  assert.match(combined, /\/Count 3\b/);
+  assert.equal((combined.match(/\/ImageMask true/g) || []).length, 5);
+  assert.equal(Pdf.parseDeck(combined).cards.length, 5);
+});
+
+test('paginates receipts fifteen per sheet', () => {
+  const deck = Cards.generate(16, Cards.seededRandom(SEED));
+  const pdf = Pdf.buildReceipts({ cards: deck, seed: SEED, theme: 'classico', lang: 'it' });
+  assert.match(pdf, /\/Count 2\b/);
+  assert.equal((pdf.match(/\/ImageMask true/g) || []).length, 16);
+  const pages = [...pdf.matchAll(/\/XObject << (.*?) >>/g)];
+  assert.equal(pages.length, 2);
+  assert.equal((pages[0][1].match(/\/Im\d+/g) || []).length, 15);
+  assert.equal((pages[1][1].match(/\/Im\d+/g) || []).length, 1);
+});
+
+test('packs the QR as a 1-bit image mask', () => {
+  const pdf = Pdf.buildReceipts({ cards, seed: SEED, theme: 'classico', lang: 'it' });
+  const match = pdf.match(
+    /\/ImageMask true \/Decode \[1 0\] \/BitsPerComponent 1 \/Filter \/ASCIIHexDecode \/Length \d+ >>\nstream\n([0-9a-f]+)>\nendstream/
+  );
+  assert.ok(match, 'first QR image');
+  const link = `https://bingo.poppi.cc/cards.html?seed=${Cards.deckCode(SEED, cards)}&card=1`;
+  const qr = Qr.encode(link);
+  const bytesPerRow = Math.ceil(qr.size / 8);
+  const hex = match[1];
+  for (let row = 0; row < qr.size; row += 1) {
+    for (let column = 0; column < qr.size; column += 1) {
+      const offset = (row * bytesPerRow + (column >> 3)) * 2;
+      const byte = Number.parseInt(hex.slice(offset, offset + 2), 16);
+      const dark = Boolean(byte & (0x80 >> (column & 7)));
+      assert.equal(dark, qr.modules[row][column], `module ${row},${column}`);
+    }
+  }
+});
+
+test('names and localizes receipt files', () => {
+  assert.equal(Pdf.receiptFilename(5, 'SERA 01'), 'bingo-ricevute-5-sera-01.pdf');
+  assert.equal(Pdf.receiptFilename(5), 'bingo-ricevute-5.pdf');
+  assert.equal(Pdf.receiptTitle(3, 'fr'), 'Bingo - 3 recus');
+  assert.equal(Pdf.receiptTitle(3, 'en'), 'Bingo - 3 receipts');
+  assert.equal(Pdf.receiptTitle(3, '__proto__'), 'Bingo - 3 ricevute');
+  const french = Pdf.buildReceipts({ cards, seed: SEED, theme: 'natale', lang: 'fr' });
+  assert.ok(french.includes('(RECU 001) Tj'));
+  assert.ok(french.includes('(Signature) Tj'));
 });
 
 test('parseDeck rejects missing, malformed, and tampered seeds', () => {

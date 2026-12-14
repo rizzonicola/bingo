@@ -952,6 +952,13 @@ dialog::backdrop {
 .choices { display: grid; gap: 8px; }
 .choices--language { grid-template-columns: 1fr 1fr; }
 .choices--theme { grid-template-columns: repeat(3, 1fr); }
+.choices--pace { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.pace-value {
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: -.02em;
+  font-variant-numeric: tabular-nums;
+}
 .choice { position: relative; display: block; min-width: 0; }
 .choice__body {
   position: relative;
