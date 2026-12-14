@@ -243,7 +243,7 @@ I temi Natale sono tre palette complete, non decorazioni applicate sopra un tema
 
 Il guscio è largo al massimo 1480px, con padding laterale `clamp(16px, 3.6vw, 48px)`. La barra superiore è alta 64px e chiusa da una hairline; il piè di pagina resta ancorato in fondo alla finestra. Il corpo principale è una colonna flex che occupa lo spazio rimanente.
 
-Sopra i 1000px il gioco è una griglia a due colonne: il tabellone occupa la sinistra e tutta l'altezza; la destra è divisa tra la scena dell'ultima estrazione e la cronologia. Il tabellone è una griglia 10 × 9 con celle quadrangolari, gap da 4 a 7px e pannello con padding da 10 a 16px. La scena ha il pulsante principale in fondo, sempre alla stessa distanza dal bordo.
+Sopra i 1000px il gioco è una griglia a due colonne: il tabellone occupa la sinistra e tutta l'altezza; la destra è divisa tra la scena dell'ultima estrazione e la cronologia. Il tabellone è una griglia 10 × 9 di tessere 3:2 larghe quanto la colonna e allineate in alto nel pannello, con gap da 4 a 7px e padding da 10 a 16px: le celle non si deformano per riempire l'altezza. La scena ha il pulsante principale in fondo, sempre alla stessa distanza dal bordo.
 
 Sotto i 1000px tutto diventa una colonna, nell'ordine scena → tabellone → cronologia; il tabellone conserva il rapporto 10/9 e il padding scende a 10px. Sotto i 640px l'intestazione perde la colonna laterale del conteggio, che passa sotto l'introduzione; i dialoghi diventano un foglio dal basso. Il ritmo usa 4, 8, 12, 16, 24, 32, 48px; le distanze tra pannelli sono 16px (12px su telefono).
 
@@ -272,8 +272,8 @@ Angoli morbidi ma non arrotondati per gioco: 8px per le celle, 10px per i contro
 - **Names toggle:** una riga con testo e interruttore da 44 × 26px; accesa = bordo e fondo accento tenue, pomello nell'inchiostro dell'accento. L'intero blocco è cliccabile.
 
 ### Board cells
-- **Style:** rettangoli da 8px, fondo bianco (chiaro), cella notte (scuro), cella pino (Natale), crema rialzata (Natale crema) o cella bordeaux (Natale rosso), testo nebbia. Estratto = fondo accento, testo quasi bianco. L'ultimo estratto porta un punto da 4px nell'angolo; nei temi Natale diventa una stella a quattro punte nell'inchiostro dell'accento.
-- **State:** l'animazione di estrazione è uno "stamp" di 480ms con scala 0.84 → 1.045 → 1. Dopo ogni numero il pulsante resta in attesa per il tempo scelto nelle impostazioni (0,5 s predefinito, da 0,3 a 2 s a passi di 0,1 s): passa a "Ancora un attimo…", non estrae ma resta focalizzabile, e una linea d'accento da 2px si riempie da sinistra. Con `prefers-reduced-motion` la linea sparisce e resta il solo cambio di testo.
+- **Style:** tessere 3:2 sopra i 1000px e quadrate sotto, angoli da 8px, fondo bianco (chiaro), cella notte (scuro), cella pino (Natale), crema rialzata (Natale crema) o cella bordeaux (Natale rosso), testo nebbia. Estratto = fondo accento, testo quasi bianco. L'ultimo estratto porta un punto da 4px nell'angolo; nei temi Natale diventa una stella a quattro punte nell'inchiostro dell'accento.
+- **State:** l'estrazione accende la cella con il colore d'accento e il punto d'angolo, senza cambiarne la dimensione: la griglia resta ferma. Dopo ogni numero il pulsante resta in attesa per il tempo scelto nelle impostazioni (0,5 s predefinito, da 0,3 a 2 s a passi di 0,1 s): passa a "Ancora un attimo…", non estrae ma resta focalizzabile, e una linea d'accento da 2px si riempie da sinistra. Con `prefers-reduced-motion` la linea sparisce e resta il solo cambio di testo.
 
 ### Stage and history
 - **Stage:** pannello superficie con titolo, numero enorme, nome opzionale, stato e pulsante. Il numero vuoto è uno 0 grigio al 42% di opacità.

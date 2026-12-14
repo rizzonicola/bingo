@@ -450,12 +450,6 @@ kbd {
   background: var(--accent-ink);
   opacity: .8;
 }
-.cell.is-new { animation: stamp 480ms var(--ease) both; }
-@keyframes stamp {
-  0% { transform: scale(.84); }
-  55% { transform: scale(1.045); }
-  100% { transform: scale(1); }
-}
 :root[data-theme^="christmas"] .cell.is-last::after {
   top: 4px;
   right: 4px;
@@ -1285,6 +1279,14 @@ dialog::backdrop {
   justify-content: flex-end;
   gap: 8px;
   margin-top: 24px;
+}
+
+@media (min-width: 1001px) {
+  .board {
+    flex: 0 0 auto;
+    grid-template-rows: repeat(9, auto);
+  }
+  .cell { aspect-ratio: 3 / 2; }
 }
 
 /* Tablet and phone: one column, stage first */

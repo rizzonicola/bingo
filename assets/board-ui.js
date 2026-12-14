@@ -56,7 +56,6 @@
         const name = names(number);
         cell.classList.toggle('is-drawn', isDrawn);
         cell.classList.toggle('is-last', number === latest);
-        cell.classList.remove('is-new');
         cell.setAttribute(
           'aria-label',
           `${t('numberWord')} ${number}${name ? `, ${name}` : ''}, ${isDrawn ? t('drawnCell') : t('pendingCell')}`
@@ -65,15 +64,6 @@
           cell.title = name;
         } else {
           cell.removeAttribute('title');
-        }
-      }
-
-      if (animate && latest !== null) {
-        const fresh = cells.get(latest);
-        if (fresh) {
-          void fresh.offsetWidth;
-          fresh.classList.add('is-new');
-          window.setTimeout(() => fresh.classList.remove('is-new'), 560);
         }
       }
 
