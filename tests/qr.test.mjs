@@ -1,7 +1,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import '../assets/core.js';
 import '../assets/qr.js';
+import '../assets/pdf.js';
 
+const Cards = globalThis.BingoCards;
+const Pdf = globalThis.BingoPdf;
 const Qr = globalThis.BingoQr;
 
 // Verified module-for-module against node-qrcode 1.5.4 (byte mode, version 4-L).
@@ -72,9 +76,11 @@ test('encodes by byte length, not character count', () => {
   assert.throws(() => Qr.encode(''), /empty/);
 });
 
-test('fits every receipt link in one version 4-L symbol', () => {
-  const longest = 'https://bingo.poppi.cc/cards.html?seed=01234567-5000-89abcdef&card=5000';
-  assert.equal(Buffer.byteLength(longest), 71);
+test('fits the longest receipt link in one version 4-L symbol', () => {
+  const seed = '00000009';
+  const deck = Cards.generate(Cards.MAX_CARDS, Cards.seededRandom(seed));
+  const longest = Pdf.receiptLink(Cards.deckCode(seed, deck), Cards.MAX_CARDS);
+  assert.ok(Buffer.byteLength(longest) <= Qr.MAX_BYTES);
   const qr = Qr.encode(longest);
   assert.equal(qr.size, 33);
   assert.equal(rows(qr.modules).every(row => row.length === 33), true);

@@ -192,7 +192,7 @@ test('packs the QR as a 1-bit image mask', () => {
     /\/ImageMask true \/Decode \[1 0\] \/BitsPerComponent 1 \/Filter \/ASCIIHexDecode \/Length \d+ >>\nstream\n([0-9a-f]+)>\nendstream/
   );
   assert.ok(match, 'first QR image');
-  const link = `https://bingo.poppi.cc/cards.html?seed=${Cards.deckCode(SEED, cards)}&card=1`;
+  const link = Pdf.receiptLink(Cards.deckCode(SEED, cards), 1);
   const qr = Qr.encode(link);
   const bytesPerRow = Math.ceil(qr.size / 8);
   const hex = match[1];

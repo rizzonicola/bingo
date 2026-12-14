@@ -1388,11 +1388,12 @@
 
       const label = Pdf.cleanLabel(dom.printLabel.value);
       dom.printLabel.value = label;
-      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang, label, receipts: dom.includeReceipts.checked });
+      const receipts = dom.includeReceipts.checked;
+      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang, label, receipts });
       pendingPdf = {
         blob: new Blob([pdf], { type: 'application/pdf' }),
         filename: Pdf.pdfFilename(count, label),
-        receipts: dom.includeReceipts.checked,
+        receipts,
       };
       commitGame(State.createGame(cards, selectedTheme, seed, resolvedLang, label));
       setUrlCode(gameCode());

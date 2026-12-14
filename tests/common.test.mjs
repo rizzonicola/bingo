@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import '../assets/common.js';
 
 const Common = globalThis.BingoCommon;
+const ROOT = new URL('../', import.meta.url);
 
 function fakeButton() {
   const attributes = new Map();
@@ -28,12 +30,12 @@ test('createDrawCooldown drives ARIA, class, label, and timer', t => {
   t.mock.timers.enable({ apis: ['setTimeout'] });
   const button = fakeButton();
   const label = { textContent: '' };
-  assert.equal(Common.DRAW_COOLDOWN_MS, 500);
+  assert.equal(Common.DEFAULT_PACE_MS, 500);
   assert.deepEqual(Common.DRAW_PACES, [500, 1000, 2000]);
   const cooldown = Common.createDrawCooldown({
     button,
     label,
-    duration: Common.DRAW_COOLDOWN_MS,
+    duration: Common.DEFAULT_PACE_MS,
     text: active => (active ? 'wait' : 'draw'),
   });
 
@@ -86,5 +88,13 @@ test('loadPrefs accepts a known pace and falls back to half a second', () => {
     assert.equal(Common.loadPrefs().pace, 500);
   } finally {
     delete globalThis.localStorage;
+  }
+});
+
+test('pace choices on both pages match DRAW_PACES', async () => {
+  for (const page of ['index.html', 'cards.html']) {
+    const source = await readFile(new URL(page, ROOT), 'utf8');
+    const values = [...source.matchAll(/name="pace"[^>]*value="(\d+)"/g)].map(match => Number(match[1]));
+    assert.deepEqual(values, Common.DRAW_PACES, page);
   }
 });

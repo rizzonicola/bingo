@@ -2,7 +2,7 @@
   'use strict';
 
   const TOTAL = 90;
-  const DRAW_COOLDOWN_MS = 500;
+  const DEFAULT_PACE_MS = 500;
   const DRAW_PACES = [500, 1000, 2000];
   const PREFS_KEY = 'tombola.prefs.v1';
   const LANGUAGES = ['it', 'en', 'fr'];
@@ -62,7 +62,7 @@
       lang: ['system', ...LANGUAGES].includes(stored.lang) ? stored.lang : 'it',
       theme: THEMES.includes(stored.theme) ? stored.theme : 'system',
       names: stored.names === true,
-      pace: DRAW_PACES.includes(stored.pace) ? stored.pace : DRAW_COOLDOWN_MS,
+      pace: DRAW_PACES.includes(stored.pace) ? stored.pace : DEFAULT_PACE_MS,
     };
   }
 
@@ -119,14 +119,14 @@
     if (element) element.setAttribute('content', value);
   }
 
-  function syncControls(prefs, { languageInputs, themeInputs, namesInput, paceInputs = [] }) {
+  function syncControls(prefs, { languageInputs, themeInputs, namesInput, paceInputs }) {
     languageInputs.forEach(input => { input.checked = input.value === prefs.lang; });
     themeInputs.forEach(input => { input.checked = input.value === prefs.theme; });
     paceInputs.forEach(input => { input.checked = Number(input.value) === prefs.pace; });
     namesInput.checked = prefs.names;
   }
 
-  function bindSettings(prefs, { languageInputs, themeInputs, namesInput, paceInputs = [] }, { persistPrefs, onChange }) {
+  function bindSettings(prefs, { languageInputs, themeInputs, namesInput, paceInputs }, { persistPrefs, onChange }) {
     languageInputs.forEach(input => {
       input.addEventListener('change', () => {
         if (!input.checked) return;
@@ -234,7 +234,7 @@
 
   root.BingoCommon = {
     TOTAL,
-    DRAW_COOLDOWN_MS,
+    DEFAULT_PACE_MS,
     DRAW_PACES,
     PREFS_KEY,
     LANGUAGES,

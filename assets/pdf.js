@@ -369,6 +369,7 @@
     return lines.join('\n');
   }
 
+  // Vertical offsets assume the current 3x4 A4 cell height; recheck them with RECEIPT_H if the grid changes.
   function receiptContent(lines, left, top, cardNumber, labels, palette, colors, deckCode, label, imageName) {
     const right = left + RECEIPT_W;
     const pad = 9;
@@ -615,6 +616,7 @@
     cleanLabel,
     buildPdf,
     buildReceipts,
+    receiptLink,
     parseDeck,
     pdfTitle,
     receiptTitle,
