@@ -54,6 +54,8 @@ test('black and white uses grayscale operators only', () => {
   const pdf = Pdf.buildPdf({ cards, seed: SEED, theme: 'biancoNero', lang: 'it' });
   assert.equal(/\b\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?){2}\s+(?:rg|RG)\b/.test(pdf), false);
   assert.ok(/\b0\.702 G\b/.test(pdf));
+  const receipts = Pdf.buildReceipts({ cards, seed: SEED, theme: 'biancoNero', lang: 'it' });
+  assert.equal(/\b\d+(?:\.\d+)?(?:\s+\d+(?:\.\d+)?){2}\s+(?:rg|RG)\b/.test(receipts), false);
 });
 
 test('localizes labels and metadata', () => {
@@ -167,15 +169,21 @@ test('appends receipts to the card PDF only when asked', () => {
   assert.equal(Pdf.parseDeck(combined).cards.length, 5);
 });
 
-test('paginates receipts fifteen per sheet', () => {
-  const deck = Cards.generate(16, Cards.seededRandom(SEED));
+test('paginates receipts twelve per sheet', () => {
+  const deck = Cards.generate(13, Cards.seededRandom(SEED));
   const pdf = Pdf.buildReceipts({ cards: deck, seed: SEED, theme: 'classico', lang: 'it' });
   assert.match(pdf, /\/Count 2\b/);
-  assert.equal((pdf.match(/\/ImageMask true/g) || []).length, 16);
+  assert.equal((pdf.match(/\/ImageMask true/g) || []).length, 13);
   const pages = [...pdf.matchAll(/\/XObject << (.*?) >>/g)];
   assert.equal(pages.length, 2);
-  assert.equal((pages[0][1].match(/\/Im\d+/g) || []).length, 15);
+  assert.equal((pages[0][1].match(/\/Im\d+/g) || []).length, 12);
   assert.equal((pages[1][1].match(/\/Im\d+/g) || []).length, 1);
+});
+
+test('cuts only the rows the sheet uses', () => {
+  const pdf = Pdf.buildReceipts({ cards, seed: SEED, theme: 'biancoNero', lang: 'it' });
+  assert.ok(pdf.includes('32 420.945 m 32 809.89 l S'));
+  assert.equal(pdf.includes('32 32 m 32 809.89 l S'), false);
 });
 
 test('packs the QR as a 1-bit image mask', () => {

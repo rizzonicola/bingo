@@ -16,14 +16,13 @@
   const SITE = 'bingo.poppi.cc';
   const MAX_LABEL = 24;
   const RECEIPT_COLUMNS = 3;
-  const RECEIPT_ROWS = 5;
+  const RECEIPT_ROWS = 4;
   const RECEIPTS_PER_PAGE = RECEIPT_COLUMNS * RECEIPT_ROWS;
   const RECEIPT_MARGIN = 32;
-  const RECEIPT_GAP = 10;
-  const RECEIPT_W = (PAGE_W - RECEIPT_MARGIN * 2 - (RECEIPT_COLUMNS - 1) * RECEIPT_GAP) / RECEIPT_COLUMNS;
-  const RECEIPT_H = (PAGE_H - RECEIPT_MARGIN * 2 - (RECEIPT_ROWS - 1) * RECEIPT_GAP) / RECEIPT_ROWS;
-  const RECEIPT_QR = 58;
-  const RECEIPT_QR_PANEL = RECEIPT_QR + 14;
+  const RECEIPT_W = (PAGE_W - RECEIPT_MARGIN * 2) / RECEIPT_COLUMNS;
+  const RECEIPT_H = (PAGE_H - RECEIPT_MARGIN * 2) / RECEIPT_ROWS;
+  const RECEIPT_QR = 68;
+  const RECEIPT_QR_PANEL = RECEIPT_QR + 18;
 
   const THEMES = {
     classico: {
@@ -338,17 +337,32 @@
   function receiptPageContent(count, startIndex, labels, palette, deckCode, label) {
     const lines = ['q'];
     const colors = {
-      background: mix(palette.cell, palette.accent, 0.045),
       border: mix(palette.grid, palette.accent, 0.32),
       muted: mix(palette.numberInk, palette.cell, 0.36),
+      cut: mix(palette.numberInk, palette.cell, 0.18),
     };
+    const rows = Math.ceil(count / RECEIPT_COLUMNS);
+    const columns = Math.min(count, RECEIPT_COLUMNS);
+    const gridRight = RECEIPT_MARGIN + columns * RECEIPT_W;
+    const gridBottom = PAGE_H - RECEIPT_MARGIN - rows * RECEIPT_H;
 
     for (let index = 0; index < count; index += 1) {
       const row = Math.floor(index / RECEIPT_COLUMNS);
       const column = index % RECEIPT_COLUMNS;
-      const left = RECEIPT_MARGIN + column * (RECEIPT_W + RECEIPT_GAP);
-      const top = PAGE_H - RECEIPT_MARGIN - row * (RECEIPT_H + RECEIPT_GAP);
+      const left = RECEIPT_MARGIN + column * RECEIPT_W;
+      const top = PAGE_H - RECEIPT_MARGIN - row * RECEIPT_H;
       receiptContent(lines, left, top, startIndex + index + 1, labels, palette, colors, deckCode, label, `Im${index + 1}`);
+    }
+
+    lines.push('1 w');
+    lines.push(color(colors.cut, true));
+    for (let column = 0; column <= columns; column += 1) {
+      const x = RECEIPT_MARGIN + column * RECEIPT_W;
+      lines.push(`${n(x)} ${n(gridBottom)} m ${n(x)} ${n(PAGE_H - RECEIPT_MARGIN)} l S`);
+    }
+    for (let row = 0; row <= rows; row += 1) {
+      const y = PAGE_H - RECEIPT_MARGIN - row * RECEIPT_H;
+      lines.push(`${n(RECEIPT_MARGIN)} ${n(y)} m ${n(gridRight)} ${n(y)} l S`);
     }
 
     lines.push('Q');
@@ -357,26 +371,12 @@
 
   function receiptContent(lines, left, top, cardNumber, labels, palette, colors, deckCode, label, imageName) {
     const right = left + RECEIPT_W;
-    const pad = 10;
-    const bodyTop = top - 29;
+    const pad = 9;
+    const bodyTop = top - 30;
     const qrX = left + pad;
     const qrY = bodyTop - RECEIPT_QR_PANEL;
-    const columnX = qrX + RECEIPT_QR_PANEL + 10;
+    const columnX = qrX + RECEIPT_QR_PANEL + pad;
     const columnW = right - pad - columnX;
-
-    lines.push(color(colors.background, false));
-    lines.push(roundedRect(left, top - RECEIPT_H, RECEIPT_W, RECEIPT_H, 7));
-    lines.push('f');
-    lines.push('0.55 w');
-    lines.push(color(colors.border, true));
-    lines.push(roundedRect(left, top - RECEIPT_H, RECEIPT_W, RECEIPT_H, 7));
-    lines.push('S');
-
-    lines.push('1.6 w');
-    lines.push('1 J');
-    lines.push(color(palette.accent, true));
-    lines.push(`${n(left + pad)} ${n(top - 1.9)} m ${n(right - pad)} ${n(top - 1.9)} l S`);
-    lines.push('0 J');
 
     lines.push(brandMark(left + pad, top - 19, 8.4, palette.accent));
     lines.push(text('/F2 9.5 Tf', palette.accent, left + pad + 11, top - 16.3, 'bingo'));
@@ -384,50 +384,41 @@
     const receiptWidth = textWidth(receiptLabel, 7);
     lines.push(text('/F2 7 Tf', colors.muted, right - pad - receiptWidth, top - 16.3, receiptLabel));
 
-    dashedLine(lines, left + pad, top - 24.5, right - pad, top - 24.5, colors.border, 0.45);
-
-    lines.push(color(palette.cell, false));
-    lines.push(roundedRect(qrX, qrY, RECEIPT_QR_PANEL, RECEIPT_QR_PANEL, 6));
-    lines.push('f');
     lines.push('0.4 w');
     lines.push(color(colors.border, true));
-    lines.push(roundedRect(qrX, qrY, RECEIPT_QR_PANEL, RECEIPT_QR_PANEL, 6));
-    lines.push('S');
+    lines.push(`${n(qrX)} ${n(qrY)} ${n(RECEIPT_QR_PANEL)} ${n(RECEIPT_QR_PANEL)} re S`);
     lines.push('q');
-    lines.push(`${n(RECEIPT_QR)} 0 0 ${n(RECEIPT_QR)} ${n(qrX + 7)} ${n(qrY + 7)} cm`);
+    lines.push(`${n(RECEIPT_QR)} 0 0 ${n(RECEIPT_QR)} ${n(qrX + 9)} ${n(qrY + 9)} cm`);
     lines.push(color(palette.numberInk, false));
     lines.push(`/${imageName} Do`);
     lines.push('Q');
 
     lines.push(text('/F1 5.2 Tf', colors.muted, columnX, bodyTop - 4, labels.cardCaption));
     lines.push(text('/F2 26 Tf', palette.numberInk, columnX, bodyTop - 26, receiptNumber(cardNumber)));
-    lines.push('1.4 w');
-    lines.push(color(palette.accent, true));
-    lines.push(`${n(columnX)} ${n(bodyTop - 30)} m ${n(columnX + 18)} ${n(bodyTop - 30)} l S`);
-
-    let codeTop = bodyTop - (label ? 54 : 50);
     if (label) {
-      lines.push(text('/F1 5.1 Tf', colors.muted, columnX, bodyTop - 37.5, labels.labelCaption));
+      lines.push(text('/F1 5.1 Tf', colors.muted, columnX, bodyTop - 38, labels.labelCaption));
       const fitted = fitText(label, 6, columnW);
-      lines.push(text(`/F2 ${fitted.size} Tf`, palette.accent, columnX, bodyTop - 44.5, fitted.value));
+      lines.push(text(`/F2 ${fitted.size} Tf`, palette.accent, columnX, bodyTop - 45, fitted.value));
     }
-    lines.push(text('/F1 5.1 Tf', colors.muted, columnX, codeTop, labels.codeCaption));
-    lines.push(text('/F1 5.2 Tf', palette.numberInk, columnX, codeTop - 6.5, deckCode));
-    lines.push(text('/F1 5.2 Tf', colors.muted, columnX, codeTop - 14.5, labels.scan));
 
-    dashedLine(lines, left + pad, top - 106, right - pad, top - 106, colors.border, 0.45);
-    lines.push(text('/F1 5.1 Tf', colors.muted, left + pad, top - 114.5, labels.signature));
+    const codeTop = top - 130;
+    lines.push(text('/F1 5.1 Tf', colors.muted, left + pad, codeTop, labels.codeCaption));
+    lines.push(text('/F1 5.2 Tf', palette.numberInk, left + pad, codeTop - 6.5, deckCode));
+    lines.push(text('/F1 5.2 Tf', colors.muted, left + pad, codeTop - 14.5, labels.scan));
+
+    dashedLine(lines, left + pad, top - 158, right - pad, top - 158, colors.border, 0.45);
+    lines.push(text('/F1 5.1 Tf', colors.muted, left + pad, top - 166.5, labels.signature));
     const dateWidth = textWidth(labels.date, 5.1);
-    lines.push(text('/F1 5.1 Tf', colors.muted, right - pad - dateWidth, top - 114.5, labels.date));
+    lines.push(text('/F1 5.1 Tf', colors.muted, right - pad - dateWidth, top - 166.5, labels.date));
     lines.push('0.5 w');
     lines.push(color(colors.border, true));
-    lines.push(`${n(left + pad)} ${n(top - 119)} m ${n(left + pad + 82)} ${n(top - 119)} l S`);
-    lines.push(`${n(right - pad - 42)} ${n(top - 119)} m ${n(right - pad)} ${n(top - 119)} l S`);
+    lines.push(`${n(left + pad)} ${n(top - 171)} m ${n(left + pad + 82)} ${n(top - 171)} l S`);
+    lines.push(`${n(right - pad - 42)} ${n(top - 171)} m ${n(right - pad)} ${n(top - 171)} l S`);
 
-    lines.push(text('/F1 5.2 Tf', colors.muted, left + pad, top - 132, 'Bingo / 1-90'));
+    lines.push(text('/F1 5.2 Tf', colors.muted, left + pad, top - 184, 'Bingo / 1-90'));
     const siteWidth = textWidth(SITE, 5.2);
-    lines.push(brandMark(right - pad - siteWidth - 9, top - 135.5, 5.5, palette.accent));
-    lines.push(text('/F1 5.2 Tf', colors.muted, right - pad - siteWidth, top - 132, SITE));
+    lines.push(brandMark(right - pad - siteWidth - 9, top - 187.5, 5.5, palette.accent));
+    lines.push(text('/F1 5.2 Tf', colors.muted, right - pad - siteWidth, top - 184, SITE));
   }
 
   function receiptLink(deckCode, cardNumber) {
