@@ -37,6 +37,8 @@ test('createDrawCooldown drives ARIA, class, label, and timer', t => {
   );
   assert.ok(Common.DEFAULT_PACE_MS > Common.DRAW_PACES[0]);
   assert.ok(Common.DRAW_PACES.includes(Common.DEFAULT_PACE_MS));
+  assert.deepEqual(Common.PACE_TICKS, [300, 500, 1000, 1500, 2000]);
+  assert.ok(Common.PACE_TICKS.every(tick => Common.DRAW_PACES.includes(tick)));
   const cooldown = Common.createDrawCooldown({
     button,
     label,
@@ -113,9 +115,8 @@ test('pace sliders on both pages match DRAW_PACES', async () => {
     assert.equal(attr('min'), Common.DRAW_PACES[0], page);
     assert.equal(attr('max'), Common.DRAW_PACES.at(-1), page);
     assert.equal(attr('step'), Common.DRAW_PACES[1] - Common.DRAW_PACES[0], page);
+    assert.equal(attr('value'), Common.DEFAULT_PACE_MS, page);
     assert.equal((source.match(/name="pace"/g) || []).length, 1, page);
-    const ticks = [...source.matchAll(/data-pace="(\d+)"/g)].map(tick => Number(tick[1]));
-    assert.ok(ticks.length > 1, `${page} has no pace ticks`);
-    for (const tick of ticks) assert.ok(Common.DRAW_PACES.includes(tick), `${page} tick ${tick}`);
+    assert.match(source, /id="pace-scale"/, page);
   }
 });

@@ -10,6 +10,7 @@
     { length: (PACE_MAX_MS - PACE_MIN_MS) / PACE_STEP_MS + 1 },
     (_, index) => PACE_MIN_MS + index * PACE_STEP_MS
   );
+  const PACE_TICKS = [PACE_MIN_MS, DEFAULT_PACE_MS, 1000, 1500, PACE_MAX_MS];
   const PREFS_KEY = 'tombola.prefs.v1';
   const LANGUAGES = ['it', 'en', 'fr'];
   const THEMES = ['system', 'light', 'dark', 'christmas', 'christmas-light', 'christmas-red'];
@@ -148,6 +149,13 @@
     }).format(value / 1000));
     if (output) output.textContent = formatPace(value, lang);
     if (scale) {
+      if (!scale.children.length) {
+        PACE_TICKS.forEach(tickValue => {
+          const tick = document.createElement('span');
+          tick.dataset.pace = String(tickValue);
+          scale.appendChild(tick);
+        });
+      }
       const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
       scale.querySelectorAll('[data-pace]').forEach(tick => {
         const tickValue = Number(tick.dataset.pace);
@@ -281,6 +289,7 @@
     TOTAL,
     DEFAULT_PACE_MS,
     DRAW_PACES,
+    PACE_TICKS,
     formatPace,
     PREFS_KEY,
     LANGUAGES,
