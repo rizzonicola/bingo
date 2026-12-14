@@ -111,6 +111,8 @@
     detectedLanguage: document.getElementById('detected-language'),
     namesInput: document.getElementById('neapolitan-names'),
     paceInputs: [...document.querySelectorAll('input[name="pace"]')],
+    paceOutput: document.getElementById('pace-output'),
+    paceScale: document.getElementById('pace-scale'),
     shortcut: document.querySelector('.shortcut'),
     liveRegion: document.getElementById('live-region'),
     languageInputs: [...document.querySelectorAll('input[name="language"]')],
@@ -148,7 +150,6 @@
 
   function init() {
     ui.build();
-    syncControls(prefs, dom);
     applyTheme();
     applyLanguage();
     bindEvents();
@@ -205,6 +206,7 @@
       copy: COPY,
       detectedLanguage: dom.detectedLanguage,
     });
+    syncControls(prefs, dom);
     applyPersistenceCopy();
     render();
   }

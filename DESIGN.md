@@ -255,7 +255,7 @@ Nessuna ombra. La profondità è tonale: fondo, superficie e superficie rialzata
 
 ## Shapes
 
-Angoli morbidi ma non arrotondati per gioco: 8px per le celle, 10px per i controlli, 12px per i pulsanti e le scelte, 16px per i pannelli, 20px per il drawer su desktop e 18px per il foglio mobile. I bordi sono sempre da 1px; le forme completamente tonde sono riservate a barra di avanzamento, indicatori radio, campioni colore e interruttori. Non ci sono angoli tagliati o cornici decorative; l'unico clip-path è la stella a quattro punte dell'ultimo numero nei temi Natale.
+Angoli morbidi ma non arrotondati per gioco: 8px per le celle, 10px per i controlli, 12px per i pulsanti e le scelte, 16px per i pannelli, 20px per il drawer su desktop e 18px per il foglio mobile. I bordi sono sempre da 1px; le forme completamente tonde sono riservate a barra di avanzamento, pista e pomello dello slider, indicatori radio, campioni colore e interruttori. Non ci sono angoli tagliati o cornici decorative; l'unico clip-path è la stella a quattro punte dell'ultimo numero nei temi Natale.
 
 ## Components
 
@@ -267,13 +267,13 @@ Angoli morbidi ma non arrotondati per gioco: 8px per le celle, 10px per i contro
 - **Text:** solo testo con icona, per "Ricomincia"; hover su superficie rialzata.
 
 ### Choices
-- **Style:** schede selezionabili con bordo 1px, fondo rialzato e raggio 12px. La lingua è una griglia 2 × 2; il tempo tra i numeri è una riga 3 × 1 con il valore in grande e il nome sotto; il colore è una griglia 3 × 2 che resta tale anche su telefono. Le etichette delle varianti sono di una parola, così tutte le schede hanno la stessa altezza.
+- **Style:** schede selezionabili con bordo 1px, fondo rialzato e raggio 12px. La lingua è una griglia 2 × 2; il tempo tra i numeri è uno slider orizzontale con il valore corrente grande sopra la pista, tacche a 0,3 / 0,5 / 1 / 1,5 / 2 s e passi da 0,1 s; il colore è una griglia 3 × 2 che resta tale anche su telefono. Le etichette delle varianti sono di una parola, così tutte le schede hanno la stessa altezza.
 - **State:** selezionata = bordo dell'accento, fondo accento tenue, indicatore a spunta pieno. Il focus arriva sul corpo della scheda, non sull'input nascosto.
 - **Names toggle:** una riga con testo e interruttore da 44 × 26px; accesa = bordo e fondo accento tenue, pomello nell'inchiostro dell'accento. L'intero blocco è cliccabile.
 
 ### Board cells
 - **Style:** rettangoli da 8px, fondo bianco (chiaro), cella notte (scuro), cella pino (Natale), crema rialzata (Natale crema) o cella bordeaux (Natale rosso), testo nebbia. Estratto = fondo accento, testo quasi bianco. L'ultimo estratto porta un punto da 4px nell'angolo; nei temi Natale diventa una stella a quattro punte nell'inchiostro dell'accento.
-- **State:** l'animazione di estrazione è uno "stamp" di 480ms con scala 0.84 → 1.045 → 1. Dopo ogni numero il pulsante resta in attesa per il tempo scelto nelle impostazioni (0,5 s predefinito, 1 s o 2 s): passa a "Ancora un attimo…", non estrae ma resta focalizzabile, e una linea d'accento da 2px si riempie da sinistra. Con `prefers-reduced-motion` la linea sparisce e resta il solo cambio di testo.
+- **State:** l'animazione di estrazione è uno "stamp" di 480ms con scala 0.84 → 1.045 → 1. Dopo ogni numero il pulsante resta in attesa per il tempo scelto nelle impostazioni (0,5 s predefinito, da 0,3 a 2 s a passi di 0,1 s): passa a "Ancora un attimo…", non estrae ma resta focalizzabile, e una linea d'accento da 2px si riempie da sinistra. Con `prefers-reduced-motion` la linea sparisce e resta il solo cambio di testo.
 
 ### Stage and history
 - **Stage:** pannello superficie con titolo, numero enorme, nome opzionale, stato e pulsante. Il numero vuoto è uno 0 grigio al 42% di opacità.

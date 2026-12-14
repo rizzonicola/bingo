@@ -542,6 +542,8 @@
     detectedLanguage: document.getElementById('detected-language'),
     namesInput: document.getElementById('neapolitan-names'),
     paceInputs: [...document.querySelectorAll('input[name="pace"]')],
+    paceOutput: document.getElementById('pace-output'),
+    paceScale: document.getElementById('pace-scale'),
     cardsDialog: document.getElementById('cards-dialog'),
     cardsSummary: document.getElementById('cards-summary'),
     rangeInput: document.getElementById('range-input'),
@@ -603,7 +605,6 @@
     dom.playerCardNumber.max = String(Cards.MAX_CARDS);
     dom.printLabel.maxLength = Pdf.MAX_LABEL;
     setSetupState('form');
-    syncControls(prefs, dom);
     applyTheme();
     bindEvents();
     applyLanguage();
@@ -1738,6 +1739,7 @@
       copy: COPY,
       detectedLanguage: dom.detectedLanguage,
     });
+    syncControls(prefs, dom);
     dom.countHint.textContent = t('countHint', formatNumber(Cards.MAX_CARDS));
     render();
     applyPersistenceCopy();

@@ -2,8 +2,14 @@
   'use strict';
 
   const TOTAL = 90;
+  const PACE_MIN_MS = 300;
+  const PACE_MAX_MS = 2000;
+  const PACE_STEP_MS = 100;
   const DEFAULT_PACE_MS = 500;
-  const DRAW_PACES = [500, 1000, 2000];
+  const DRAW_PACES = Array.from(
+    { length: (PACE_MAX_MS - PACE_MIN_MS) / PACE_STEP_MS + 1 },
+    (_, index) => PACE_MIN_MS + index * PACE_STEP_MS
+  );
   const PREFS_KEY = 'tombola.prefs.v1';
   const LANGUAGES = ['it', 'en', 'fr'];
   const THEMES = ['system', 'light', 'dark', 'christmas', 'christmas-light', 'christmas-red'];
@@ -119,14 +125,46 @@
     if (element) element.setAttribute('content', value);
   }
 
-  function syncControls(prefs, { languageInputs, themeInputs, namesInput, paceInputs }) {
+  function formatPace(ms, lang = 'it') {
+    const seconds = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 }).format(ms / 1000);
+    return `${seconds} s`;
+  }
+
+  function paceLanguage(input) {
+    const scope = input.closest('[lang]');
+    return (scope && scope.lang) || 'it';
+  }
+
+  function updatePaceControl(input, output, scale, value) {
+    const lang = paceLanguage(input);
+    input.value = String(value);
+    const min = Number(input.min);
+    const max = Number(input.max);
+    input.style.setProperty('--pace-fill', `${max > min ? ((value - min) / (max - min)) * 100 : 0}%`);
+    input.setAttribute('aria-valuetext', new Intl.NumberFormat(lang, {
+      style: 'unit',
+      unit: 'second',
+      unitDisplay: 'long',
+    }).format(value / 1000));
+    if (output) output.textContent = formatPace(value, lang);
+    if (scale) {
+      const number = new Intl.NumberFormat(lang, { maximumFractionDigits: 1 });
+      scale.querySelectorAll('[data-pace]').forEach(tick => {
+        const tickValue = Number(tick.dataset.pace);
+        tick.style.setProperty('--at', max > min ? (tickValue - min) / (max - min) : 0);
+        tick.textContent = number.format(tickValue / 1000);
+      });
+    }
+  }
+
+  function syncControls(prefs, { languageInputs, themeInputs, namesInput, paceInputs, paceOutput, paceScale }) {
     languageInputs.forEach(input => { input.checked = input.value === prefs.lang; });
     themeInputs.forEach(input => { input.checked = input.value === prefs.theme; });
-    paceInputs.forEach(input => { input.checked = Number(input.value) === prefs.pace; });
+    paceInputs.forEach(input => updatePaceControl(input, paceOutput, paceScale, prefs.pace));
     namesInput.checked = prefs.names;
   }
 
-  function bindSettings(prefs, { languageInputs, themeInputs, namesInput, paceInputs }, { persistPrefs, onChange }) {
+  function bindSettings(prefs, { languageInputs, themeInputs, namesInput, paceInputs, paceOutput, paceScale }, { persistPrefs, onChange }) {
     languageInputs.forEach(input => {
       input.addEventListener('change', () => {
         if (!input.checked) return;
@@ -149,9 +187,16 @@
       onChange('names');
     });
     paceInputs.forEach(input => {
-      input.addEventListener('change', () => {
-        if (!input.checked) return;
+      const update = () => {
         prefs.pace = Number(input.value);
+        updatePaceControl(input, paceOutput, paceScale, prefs.pace);
+      };
+      input.addEventListener('input', () => {
+        update();
+        onChange('pace');
+      });
+      input.addEventListener('change', () => {
+        update();
         persistPrefs();
         onChange('pace');
       });
@@ -236,6 +281,7 @@
     TOTAL,
     DEFAULT_PACE_MS,
     DRAW_PACES,
+    formatPace,
     PREFS_KEY,
     LANGUAGES,
     LANGUAGE_NAMES,

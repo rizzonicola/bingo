@@ -44,7 +44,7 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 ### Comune
 
 - Lingua: italiano (predefinito), sistema, inglese, francese.
-- Tempo tra i numeri: 0,5 secondi (predefinito), 1 o 2 secondi, con la stessa pausa animata sul pulsante di estrazione in tabellone e cartelle.
+- Tempo tra i numeri: da 0,3 a 2 secondi a passi di 0,1, con slider e valore corrente; il default è 0,5 secondi. La stessa pausa animata sul pulsante di estrazione in tabellone e cartelle.
 - Colore: sistema, chiaro, scuro, Natale, Crema, Rosso. Le tre varianti natalizie aggiungono pino, oro, crema, rosso e piccoli dettagli illustrati, senza cambiare gerarchia né struttura.
 - Funziona senza build, senza framework e senza dipendenze esterne. Il font Gabarito è self-hosted con licenza OFL.
 
