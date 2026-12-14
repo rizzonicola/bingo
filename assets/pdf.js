@@ -383,6 +383,7 @@
   }
 
   const api = {
+    MAX_LABEL,
     THEMES,
     THEME_IDS,
     cleanLabel,

@@ -1,13 +1,14 @@
 (function (root) {
   'use strict';
 
-  // Marks made by a player on their own card: small, local, and temporary.
+  // Player marks are local and expire, so a shared device does not keep another player's card.
   const STORAGE_KEY = 'bingo.player.v1';
   const TTL_MS = 3 * 24 * 60 * 60 * 1000;
   const RETENTION_DAYS = TTL_MS / (24 * 60 * 60 * 1000);
   const MAX_ENTRIES = 20;
   const CLOCK_SKEW_MS = 60000;
-  const TIERS = ['ambo', 'terna', 'quaterna', 'cinquina', 'bingo'];
+  // Prizes owns the row tiers; the player view adds bingo.
+  const TIERS = [...root.BingoPrizes.TIERS, 'bingo'];
   const TIER_MIN = { ambo: 2, terna: 3, quaterna: 4, cinquina: 5 };
 
   function entryKey(code, card) {
@@ -97,7 +98,13 @@
 
   function tiers(grid, marks) {
     const state = progress(grid, marks);
-    const result = { bingo: state.bingo, highest: '' };
+    const result = {
+      bingo: state.bingo,
+      highest: '',
+      rows: state.rows,
+      total: state.total,
+      possible: state.possible,
+    };
 
     for (const tier of TIERS) {
       if (tier !== 'bingo') {
@@ -113,11 +120,8 @@
 
   const api = {
     STORAGE_KEY,
-    TTL_MS,
     RETENTION_DAYS,
     MAX_ENTRIES,
-    TIERS,
-    entryKey,
     prune,
     load,
     save,

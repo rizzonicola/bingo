@@ -3,6 +3,7 @@
 
   const {
     PREFS_KEY,
+    LANGUAGES,
     loadPrefs,
     detectSystemLanguage,
     applyTheme,
@@ -61,7 +62,9 @@
   document.querySelectorAll('[data-lang-switch]').forEach(link => {
     link.addEventListener('click', event => {
       event.preventDefault();
-      prefs.lang = link.dataset.langSwitch;
+      const requested = link.dataset.langSwitch;
+      if (!LANGUAGES.includes(requested)) return;
+      prefs.lang = requested;
       if (canPersist) {
         try { writeStored(PREFS_KEY, prefs); } catch (error) {}
       }

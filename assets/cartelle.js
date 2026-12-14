@@ -30,13 +30,6 @@
   const Pdf = globalThis.BingoPdf;
   const State = globalThis.BingoGameState;
   const Player = globalThis.BingoPlayer;
-  const TIER_COPY = {
-    ambo: 'tierAmbo',
-    terna: 'tierTerna',
-    quaterna: 'tierQuaterna',
-    cinquina: 'tierCinquina',
-    bingo: 'tierBingo',
-  };
 
   // The main board keeps its own key; the card game is a separate game.
   const STATE_KEY = 'bingo.cards.v1';
@@ -448,9 +441,9 @@
   let cardsPage = 0;
   let busy = false;
   let copyStatusTimer = null;
-  let playerMode = false;
+  // player + playerStep drive the player view (null = organizer view); playerBusy locks transitions.
   let player = null;
-  let playerStep = 'code';
+  let playerStep = null;
   let playerBusy = false;
 
   const dom = {
@@ -598,6 +591,8 @@
     applyPrintLabel(game ? game.printLabel : '');
     dom.cardCount.min = String(Cards.MIN_CARDS);
     dom.cardCount.max = String(Cards.MAX_CARDS);
+    dom.playerCardNumber.max = String(Cards.MAX_CARDS);
+    dom.printLabel.maxLength = Pdf.MAX_LABEL;
     setSetupState('form');
     syncControls(prefs, dom);
     applyTheme();
@@ -612,10 +607,6 @@
   function t(key, ...args) {
     const value = COPY[resolvedLang][key];
     return typeof value === 'function' ? value(...args) : value;
-  }
-
-  function playerTierLabel(tier) {
-    return t(TIER_COPY[tier]);
   }
 
   function neapolitanName(number) {
@@ -635,13 +626,15 @@
     };
   }
 
+  // URL contract: seed/card are owned here; `player` reflects the player view.
   function setUrlCode(code, card = '') {
     const url = new URL(location.href);
     if (code) url.searchParams.set('seed', code);
     else url.searchParams.delete('seed');
     if (code && card) url.searchParams.set('card', String(card));
     else url.searchParams.delete('card');
-    if (!playerMode) url.searchParams.delete('player');
+    if (player || playerStep) url.searchParams.set('player', '1');
+    else url.searchParams.delete('player');
     try {
       history.replaceState(null, '', url);
     } catch (error) {
@@ -663,17 +656,20 @@
     dom.setupReadyTitle.textContent = t('readyTitle', formatNumber(game.cards.length));
   }
 
-  async function copyGameCode() {
-    if (!game) return;
-    const code = gameCode();
+  async function copyText(value, successKey) {
     let copied = false;
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(value);
       copied = true;
     } catch (error) {
-      copied = copyWithTextarea(code);
+      copied = copyWithTextarea(value);
     }
-    setCopyStatus(t(copied ? 'codeCopied' : 'codeCopyFailed'));
+    setCopyStatus(t(copied ? successKey : 'codeCopyFailed'));
+  }
+
+  async function copyGameCode() {
+    if (!game) return;
+    await copyText(gameCode(), 'codeCopied');
   }
 
   function playerLink() {
@@ -691,14 +687,7 @@
       setCopyStatus(t('codeCopyFailed'));
       return;
     }
-    let copied = false;
-    try {
-      await navigator.clipboard.writeText(link);
-      copied = true;
-    } catch (error) {
-      copied = copyWithTextarea(link);
-    }
-    setCopyStatus(t(copied ? 'linkCopied' : 'codeCopyFailed'));
+    await copyText(link, 'linkCopied');
   }
 
   function copyWithTextarea(value) {
@@ -809,7 +798,7 @@
   }
 
   function render({ animateDraw = false, animatePrizes = false } = {}) {
-    const mode = playerMode ? 'player' : (!game || pendingPdf) ? 'setup' : 'game';
+    const mode = (player || playerStep) ? 'player' : (!game || pendingPdf) ? 'setup' : 'game';
     const showSetup = mode === 'setup';
     dom.setupView.hidden = !showSetup;
     dom.playerView.hidden = mode !== 'player';
@@ -903,15 +892,14 @@
     dom.playerGrid.replaceChildren(fragment);
   }
 
-  function updatePlayerStatus() {
+  function updatePlayerStatus(analysis = null) {
     if (!player) return;
-    const state = Player.progress(player.grid, player.marks);
-    const tiers = Player.tiers(player.grid, player.marks);
+    const tiers = analysis || Player.tiers(player.grid, player.marks);
     const tier = tiers.highest;
-    const possible = Math.max(1, state.possible);
-    dom.playerMarked.textContent = String(state.total);
-    dom.playerProgressFill.style.width = `${(state.total / possible) * 100}%`;
-    dom.playerClear.disabled = state.total === 0;
+    const possible = Math.max(1, tiers.possible);
+    dom.playerMarked.textContent = String(tiers.total);
+    dom.playerProgressFill.style.width = `${(tiers.total / possible) * 100}%`;
+    dom.playerClear.disabled = tiers.total === 0;
 
     for (const chip of dom.playerTiers.children) {
       const name = chip.dataset.tier;
@@ -920,7 +908,7 @@
 
     let message = t('playerHint');
     if (tier === 'bingo') message = t('playerBingo');
-    else if (tier) message = t('playerTierLine', playerTierLabel(tier), tiers[tier]);
+    else if (tier) message = t('playerTierLine', tierLabel(tier), tiers[tier]);
     dom.playerMessage.textContent = message;
     dom.playerMessage.classList.toggle('is-tier', Boolean(tier) && tier !== 'bingo');
     dom.playerMessage.classList.toggle('is-bingo', tier === 'bingo');
@@ -942,7 +930,7 @@
     const before = Player.tiers(player.grid, player.marks).highest;
     player.marks = Player.toggle(player.marks, number);
     const marked = player.marks.includes(number);
-    const after = Player.tiers(player.grid, player.marks).highest;
+    const after = Player.tiers(player.grid, player.marks);
     button.setAttribute('aria-pressed', String(marked));
     button.setAttribute('aria-label', t('playerCell', String(number), marked));
     if (marked) {
@@ -951,10 +939,10 @@
       button.classList.add('is-new');
       window.setTimeout(() => button.classList.remove('is-new'), 260);
     }
-    updatePlayerStatus();
+    updatePlayerStatus(after);
     savePlayerMarks();
-    if (marked && after && after !== before) {
-      const chip = dom.playerTiers.querySelector(`[data-tier="${after}"]`);
+    if (marked && after.highest && after.highest !== before) {
+      const chip = dom.playerTiers.querySelector(`[data-tier="${after.highest}"]`);
       chip.classList.remove('is-new');
       void chip.offsetWidth;
       chip.classList.add('is-new');
@@ -1004,7 +992,10 @@
       if (Object.keys(kept).length) writeStored(Player.STORAGE_KEY, kept);
       else removeStored(Player.STORAGE_KEY);
     } catch (error) {
-      // Marks still work for this session.
+      // Marks stay in memory for this session if storage is unavailable.
+      canPersist = false;
+      updatePlayerRetention();
+      applyPersistenceCopy();
     }
   }
 
@@ -1019,9 +1010,13 @@
     return parseCardNumber(dom.playerCardNumber.value, count);
   }
 
+  function setNotice(node, message) {
+    node.textContent = message || '';
+    node.hidden = !message;
+  }
+
   function clearPlayerError() {
-    dom.playerError.hidden = true;
-    dom.playerError.textContent = '';
+    setNotice(dom.playerError, '');
     dom.playerCode.removeAttribute('aria-invalid');
     dom.playerCardNumber.removeAttribute('aria-invalid');
   }
@@ -1032,8 +1027,7 @@
       playerStep = targetStep;
       render();
     }
-    dom.playerError.textContent = message;
-    dom.playerError.hidden = false;
+    setNotice(dom.playerError, message);
     dom.playerCode.removeAttribute('aria-invalid');
     dom.playerCardNumber.removeAttribute('aria-invalid');
     if (field === 'card') {
@@ -1059,7 +1053,6 @@
   }
 
   function openPlayerJoin() {
-    playerMode = true;
     player = null;
     playerStep = 'code';
     clearPlayerError();
@@ -1068,14 +1061,15 @@
     else if (!dom.playerCode.value) dom.playerCode.value = dom.codeInput.value.trim() || readUrlShare().code;
     const parsed = Cards.parseDeckCode(dom.playerCode.value.trim());
     if (parsed) dom.playerCardNumber.max = String(parsed.count);
+    // Keep the player view across reloads even when the organizer game is saved here.
+    setUrlCode(game ? gameCode() : '');
     render();
     dom.playerCode.focus();
   }
 
   function leavePlayer() {
-    playerMode = false;
     player = null;
-    playerStep = 'code';
+    playerStep = null;
     clearPlayerError();
     setPlayerBusy(false);
     setUrlCode(game ? gameCode() : '');
@@ -1090,7 +1084,6 @@
     const code = player.code;
     const parsed = Cards.parseDeckCode(code);
     player = null;
-    playerMode = true;
     playerStep = 'card';
     clearPlayerError();
     setPlayerBusy(false);
@@ -1127,26 +1120,23 @@
       showPlayerError(t('playerNumberError', formatNumber(parsed.count)), 'card');
       return;
     }
-    await openPlayerCard(code, card);
+    await openPlayerCard(parsed, card);
   }
 
-  async function openPlayerCard(codeValue, cardValue, { focus = true } = {}) {
+  async function rebuildDeck(parsed, onProgress) {
+    const cards = await Cards.generateAsync(parsed.count, {
+      random: Cards.seededRandom(parsed.seed),
+      onProgress,
+    });
+    return Cards.deckChecksum(cards) === parsed.checksum ? cards : null;
+  }
+
+  async function openPlayerCard(parsed, cardValue, { focus = true } = {}) {
     if (playerBusy) return;
     clearPlayerError();
-    const parsed = Cards.parseDeckCode(codeValue);
-    if (!parsed) {
-      playerMode = true;
-      player = null;
-      playerStep = 'code';
-      render();
-      showPlayerError(t('codeError'), 'code');
-      return;
-    }
-
     dom.playerCardNumber.max = String(parsed.count);
     const card = parseCardNumber(cardValue, parsed.count);
     if (card === null) {
-      playerMode = true;
       player = null;
       playerStep = 'card';
       render();
@@ -1154,7 +1144,6 @@
       return;
     }
 
-    playerMode = true;
     player = null;
     playerStep = 'card';
     render();
@@ -1162,8 +1151,8 @@
 
     try {
       await new Promise(resolve => setTimeout(resolve, 0));
-      const cards = await Cards.generateAsync(parsed.count, { random: Cards.seededRandom(parsed.seed) });
-      if (Cards.deckChecksum(cards) !== parsed.checksum) {
+      const cards = await rebuildDeck(parsed);
+      if (!cards) {
         playerStep = 'code';
         setPlayerBusy(false);
         render();
@@ -1171,7 +1160,8 @@
         return;
       }
 
-      const canonical = `${parsed.seed}-${parsed.count}-${parsed.checksum}`;
+      // The canonical code is the storage/URL key: never build it by hand.
+      const canonical = Cards.deckCode(parsed.seed, cards);
       player = {
         code: canonical,
         card,
@@ -1179,6 +1169,7 @@
         marks: loadPlayerMarks(canonical, card, cards[card - 1]),
       };
       dom.playerCode.value = canonical;
+      // Keep the setup form in sync so the organizer can take over from here.
       dom.codeInput.value = canonical;
       setUrlCode(canonical, card);
       render();
@@ -1197,63 +1188,43 @@
   async function openPlayerAsOrganizer() {
     if (playerBusy) return;
     const code = dom.playerCode.value.trim();
-    if (!Cards.parseDeckCode(code)) {
+    const parsed = Cards.parseDeckCode(code);
+    if (!parsed) {
       playerStep = 'code';
       showPlayerError(t('codeError'), 'code');
       return;
     }
-    playerMode = false;
     player = null;
-    playerStep = 'code';
+    playerStep = null;
     clearPlayerError();
     dom.codeInput.value = code;
     render();
-    await loadCode(code);
+    await loadCode(parsed);
   }
 
   function loadUrlShare() {
     const { code, card, player: playerParam } = readUrlShare();
+    if (!code && !playerParam) return;
 
-    if (playerParam) {
-      playerMode = true;
-      player = null;
-      playerStep = 'code';
-      dom.codeInput.value = code;
-      dom.playerCode.value = code;
-      const parsed = code ? Cards.parseDeckCode(code) : null;
-      if (parsed) {
-        playerStep = 'card';
-        dom.playerCardNumber.max = String(parsed.count);
-        if (card) dom.playerCardNumber.value = card;
-      }
-      render();
-      if (!code) return;
-      if (!parsed) {
-        showPlayerError(t('codeError'), 'code');
-        return;
-      }
-      if (card) openPlayerCard(code, card, { focus: false });
-      return;
-    }
+    const storedCode = game ? gameCode() : '';
+    if (!playerParam && !card && storedCode && storedCode === code.trim().toLowerCase()) return;
 
-    if (!code) return;
+    player = null;
+    const parsed = code ? Cards.parseDeckCode(code) : null;
+    playerStep = parsed ? 'card' : 'code';
     dom.codeInput.value = code;
     dom.playerCode.value = code;
-    const storedCode = game ? gameCode() : '';
-    if (!card && storedCode && storedCode === code.trim().toLowerCase()) return;
-
-    playerMode = true;
-    player = null;
-    const parsed = Cards.parseDeckCode(code);
-    playerStep = parsed ? 'card' : 'code';
-    if (parsed) dom.playerCardNumber.max = String(parsed.count);
+    if (parsed) {
+      dom.playerCardNumber.max = String(parsed.count);
+      if (card) dom.playerCardNumber.value = card;
+    }
     render();
-    if (card) {
-      dom.playerCardNumber.value = card;
-      openPlayerCard(code, card, { focus: false });
+    if (!code) return;
+    if (!parsed) {
+      showPlayerError(t('codeError'), 'code');
       return;
     }
-    if (!parsed) showPlayerError(t('codeError'), 'code');
+    if (card) openPlayerCard(parsed, card, { focus: false });
   }
 
   function updateLatestPrizes(animate) {
@@ -1350,9 +1321,7 @@
 
     const number = remaining[randomIndex(remaining.length)];
     const result = State.draw(game, number);
-    game = result.game;
-
-    persistGame();
+    commitGame(result.game);
     render({ animateDraw: true, animatePrizes: true });
     if (game.drawn.length < TOTAL) cooldown.start();
 
@@ -1366,8 +1335,7 @@
   function resetGame() {
     if (!game) return;
     cooldown.clear();
-    game = State.reset(game);
-    persistGame();
+    commitGame(State.reset(game));
     render();
     announce(t('resetAnnounce'));
   }
@@ -1405,9 +1373,8 @@
         blob: new Blob([pdf], { type: 'application/pdf' }),
         filename: Pdf.pdfFilename(count, label),
       };
-      game = State.createGame(cards, selectedTheme, seed, resolvedLang, label);
+      commitGame(State.createGame(cards, selectedTheme, seed, resolvedLang, label));
       setUrlCode(gameCode());
-      persistGame();
       cardsPage = 0;
       setSetupState('ready');
       render();
@@ -1460,12 +1427,11 @@
 
   function enterGame(cards, theme, seed, lang, message, label = '') {
     cooldown.clear();
-    game = State.createGame(cards, theme, seed, lang, label);
+    commitGame(State.createGame(cards, theme, seed, lang, label));
     applyPrintLabel(game.printLabel);
     pendingPdf = null;
     cardsPage = 0;
     selectedTheme = theme;
-    persistGame();
     render();
     announce(message);
     dom.drawButton.focus();
@@ -1473,7 +1439,7 @@
 
   async function loadCode(value = dom.codeInput.value) {
     if (busy) return;
-    const parsed = Cards.parseDeckCode(value);
+    const parsed = typeof value === 'string' ? Cards.parseDeckCode(value) : value;
     if (!parsed) {
       setUrlCode('');
       showSetupError(t('codeError'));
@@ -1489,13 +1455,10 @@
     setSetupState('progress');
 
     try {
-      const cards = await Cards.generateAsync(parsed.count, {
-        random: Cards.seededRandom(parsed.seed),
-        onProgress: (done, total) => {
-          dom.setupProgressText.textContent = t('generating', formatNumber(done), formatNumber(total));
-        },
+      const cards = await rebuildDeck(parsed, (done, total) => {
+        dom.setupProgressText.textContent = t('generating', formatNumber(done), formatNumber(total));
       });
-      if (Cards.deckChecksum(cards) !== parsed.checksum) throw new Error('Invalid code.');
+      if (!cards) throw new Error('Invalid code.');
 
       const code = Cards.deckCode(parsed.seed, cards);
       dom.codeInput.value = code;
@@ -1639,8 +1602,7 @@
 
   function toggleCard(number) {
     if (!game) return;
-    game = State.toggleCard(game, number);
-    persistGame();
+    commitGame(State.toggleCard(game, number));
     render();
     renderCardsDrawer();
     const chip = dom.cardsGrid.querySelector(`[data-card="${number}"]`);
@@ -1656,8 +1618,7 @@
     }
 
     if (changed) {
-      game = next;
-      persistGame();
+      commitGame(next);
       render();
       renderCardsDrawer();
     }
@@ -1668,13 +1629,11 @@
   }
 
   function showRangeError(message) {
-    dom.rangeError.textContent = message;
-    dom.rangeError.hidden = false;
+    setNotice(dom.rangeError, message);
   }
 
   function hideRangeError() {
-    dom.rangeError.hidden = true;
-    dom.rangeError.textContent = '';
+    setNotice(dom.rangeError, '');
   }
 
   function confirmNewCards() {
@@ -1731,13 +1690,11 @@
   }
 
   function clearSetupError() {
-    dom.setupError.hidden = true;
-    dom.setupError.textContent = '';
+    setNotice(dom.setupError, '');
   }
 
   function showSetupError(message) {
-    dom.setupError.textContent = message;
-    dom.setupError.hidden = false;
+    setNotice(dom.setupError, message);
   }
 
   function applyTheme() {
@@ -1799,6 +1756,7 @@
     dom.playerCodeChange.addEventListener('click', () => {
       playerStep = 'code';
       dom.playerCardNumber.value = '';
+      setUrlCode(dom.playerCode.value.trim());
       clearPlayerError();
       render();
       dom.playerCode.focus();
@@ -1926,6 +1884,11 @@
     } else if (game) {
       dom.resetButton.focus();
     }
+  }
+
+  function commitGame(next) {
+    game = next;
+    persistGame();
   }
 
   function persistGame() {

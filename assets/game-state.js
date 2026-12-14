@@ -3,6 +3,7 @@
 
   const Cards = root.BingoCards;
   const Prizes = root.BingoPrizes;
+  // Pdf supplies the print-theme and label vocabulary: load it before this module.
   const Pdf = root.BingoPdf;
   const { TOTAL, LANGUAGES } = root.BingoCommon;
 
