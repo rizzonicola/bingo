@@ -3,16 +3,17 @@
 
   const PAGE_W = 595.28;
   const PAGE_H = 841.89;
-  const MARGIN = 36;
-  const GAP = 14;
-  const CARD_W = 523.28;
-  const CARD_H = 228;
-  const HEADER_H = 34;
-  const TABLE_H = 176;
-  const CARDS_PER_PAGE = 3;
-  const COL_W = CARD_W / 9;
-  const ROW_H = TABLE_H / 3;
-  const TOP_MARGIN = (PAGE_H - (CARDS_PER_PAGE * CARD_H + (CARDS_PER_PAGE - 1) * GAP)) / 2;
+  const MARGIN = 24;
+  const CARD_STRIP = 46;
+  const CARD_PAD = 7;
+  const NUMBER_SIZE = 21;
+  const CUT_WIDTH = 0.9;
+  const ORIENTATIONS = ['horizontal', 'vertical'];
+  const DEFAULT_ORIENTATION = 'horizontal';
+  const LAYOUTS = {
+    horizontal: { pageW: PAGE_H, pageH: PAGE_W, columns: 2, rows: 3, vertical: false },
+    vertical: { pageW: PAGE_W, pageH: PAGE_H, columns: 3, rows: 2, vertical: true },
+  };
   const SITE = 'bingo.poppi.cc';
   const MAX_LABEL = 24;
   const RECEIPT_COLUMNS = 3;
@@ -27,8 +28,6 @@
   const THEMES = {
     classico: {
       labelKey: 'themeClassico',
-      header: [13, 118, 110],
-      headerInk: [245, 251, 248],
       numberInk: [26, 33, 34],
       grid: [199, 210, 207],
       cell: [255, 255, 255],
@@ -36,8 +35,6 @@
     },
     natale: {
       labelKey: 'themeNatale',
-      header: [12, 23, 17],
-      headerInk: [232, 195, 117],
       numberInk: [31, 49, 40],
       grid: [207, 199, 180],
       cell: [255, 255, 255],
@@ -45,8 +42,6 @@
     },
     crema: {
       labelKey: 'themeCrema',
-      header: [241, 232, 216],
-      headerInk: [143, 29, 23],
       numberInk: [31, 49, 40],
       grid: [216, 203, 184],
       cell: [255, 250, 240],
@@ -54,9 +49,7 @@
     },
     biancoNero: {
       labelKey: 'themeBiancoNero',
-      header: [26, 26, 26],
-      headerInk: [255, 255, 255],
-      numberInk: [0, 0, 0],
+      numberInk: [26, 26, 26],
       grid: [179, 179, 179],
       cell: [255, 255, 255],
       accent: [26, 26, 26],
@@ -67,7 +60,6 @@
   // Keep labels ASCII: stream lengths and xref offsets use JS string length, while the download is UTF-8.
   const LABELS = {
     it: {
-      card: 'Cartella',
       title: 'cartelle',
       receipt: 'RICEVUTA',
       receipts: 'ricevute',
@@ -79,7 +71,6 @@
       date: 'Data',
     },
     en: {
-      card: 'Card',
       title: 'cards',
       receipt: 'RECEIPT',
       receipts: 'receipts',
@@ -91,7 +82,6 @@
       date: 'Date',
     },
     fr: {
-      card: 'Carte',
       title: 'cartes',
       receipt: 'RECU',
       receipts: 'recus',
@@ -104,7 +94,7 @@
     },
   };
   const DIGIT_WIDTH = 556;
-  // Helvetica-Bold advance widths (1/1000 em) for ASCII 32-126, used to size the label chip.
+  // Helvetica-Bold advance widths (1/1000 em) for ASCII 32-126, used to fit the strip label.
   const BOLD_WIDTHS = [
     278, 333, 474, 556, 556, 889, 722, 278, 333, 333, 389, 584, 278, 333, 278, 278,
     556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
@@ -112,6 +102,15 @@
     667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
     278, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
     611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584,
+  ];
+  // Helvetica advance widths (1/1000 em) for ASCII 32-126, used for the fine print in the info strip.
+  const HELVETICA_WIDTHS = [
+    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
   ];
   // v1 is frozen: the PDF carries the seed plus display settings, so this sequence and the checksum must rebuild the same deck forever.
   const DECK_VERSION = 1;
@@ -122,6 +121,10 @@
 
   function resolveLang(value) {
     return LANGUAGES.includes(value) ? value : 'it';
+  }
+
+  function resolveOrientation(value) {
+    return ORIENTATIONS.includes(value) ? value : DEFAULT_ORIENTATION;
   }
 
   // PDF text is written as single-byte WinAnsi, so keep the user label printable ASCII.
@@ -144,7 +147,7 @@
   }
 
   function build(options, receiptsOnly) {
-    const { cards, seed, theme, lang, label } = options || {};
+    const { cards, seed, theme, lang, label, orientation } = options || {};
     const Cards = root.BingoCards;
     const Qr = root.BingoQr;
     if (!Cards) throw new Error('Card module is unavailable.');
@@ -163,7 +166,10 @@
     const labels = LABELS[code];
     const themeId = THEME_IDS.includes(theme) ? theme : 'classico';
     const palette = THEMES[themeId];
-    const cardPageCount = Math.ceil(cards.length / CARDS_PER_PAGE);
+    const orientationId = resolveOrientation(orientation);
+    const layout = LAYOUTS[orientationId];
+    const cardsPerPage = layout.columns * layout.rows;
+    const cardPageCount = Math.ceil(cards.length / cardsPerPage);
     const deckCode = Cards.deckCode(seed, cards);
     const printLabel = cleanLabel(label);
     const title = receiptsOnly ? receiptTitle(cards.length, code) : pdfTitle(cards.length, code);
@@ -185,6 +191,7 @@
       seed,
       count: cards.length,
       theme: themeId,
+      orientation: orientationId,
       lang: code,
       checksum,
       label: printLabel || undefined,
@@ -209,11 +216,11 @@
     const kids = [];
     if (!receiptsOnly) {
       for (let page = 0; page < cardPageCount; page += 1) {
-        const pageCards = cards.slice(page * CARDS_PER_PAGE, (page + 1) * CARDS_PER_PAGE);
-        const content = pageContent(pageCards, page * CARDS_PER_PAGE, labels, palette, deckCode, printLabel);
+        const pageCards = cards.slice(page * cardsPerPage, (page + 1) * cardsPerPage);
+        const content = pageContent(pageCards, page * cardsPerPage, palette, deckCode, printLabel, layout);
         const contentNumber = add(`<< /Length ${content.length} >>\nstream\n${content}\nendstream`);
         const pageNumber = add(
-          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE_W} ${PAGE_H}] ` +
+          `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${layout.pageW} ${layout.pageH}] ` +
           `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${contentNumber} 0 R >>`
         );
         kids.push(pageNumber);
@@ -259,76 +266,131 @@
     return parts.join('');
   }
 
-  function pageContent(cards, startIndex, labels, palette, deckCode, label) {
+  function pageContent(cards, startIndex, palette, deckCode, label, layout) {
     const lines = ['q'];
-    const right = MARGIN + CARD_W - 14;
-    const tint = mix(palette.cell, palette.accent, 0.045);
-    const muted = mix(palette.numberInk, palette.cell, 0.42);
+    const { paper, ink, accent, band, hair, border, cut } = themeColors(palette);
+    const { pageW, pageH, vertical } = layout;
+    const cardW = (pageW - MARGIN * 2) / layout.columns;
+    const cardH = (pageH - MARGIN * 2) / layout.rows;
+    const columns = Math.min(cards.length, layout.columns);
+    const rows = Math.ceil(cards.length / layout.columns);
+    const gridTop = pageH - MARGIN;
+    const gridBottom = gridTop - rows * cardH;
+    const gridRight = MARGIN + columns * cardW;
+
+    // Shared information stub, drawn in its own reading frame. The horizontal card rotates it 90 degrees.
+    const drawInfoStrip = (length, height, cardNumber) => {
+      const side = 9;
+      const row1 = height - 15;
+      const row2 = 8.8;
+      const mark = 9;
+      const siteSize = 10;
+      const siteX = side + brandMarkWidth(mark) + 4;
+      const fine = mix(ink, paper, 0.34);
+      const codeInk = mix(ink, paper, 0.2);
+      lines.push(brandMark(side, row1 - 1.5, mark, accent));
+      lines.push(text(`/F2 ${siteSize} Tf`, ink, siteX, row1, SITE));
+
+      if (label) {
+        const fitted = fitText(label, 6.4, Math.max(24, length - side - siteX - textWidth(SITE, siteSize) - 18));
+        const labelX = length - side - textWidth(fitted.value, fitted.size);
+        lines.push(text(`/F2 ${n(fitted.size)} Tf`, accent, labelX, row1, fitted.value));
+      }
+
+      const prefix = 'C.';
+      const prefixSize = 8;
+      const prefixW = textWidth(prefix, prefixSize, HELVETICA_WIDTHS);
+      lines.push(text(`/F1 ${prefixSize} Tf`, fine, side, row2, prefix));
+      const numberText = String(cardNumber).padStart(2, '0');
+      const numberSize = 18;
+      lines.push(text(`/F2 ${numberSize} Tf`, ink, side + prefixW + 1.8, row2, numberText));
+
+      const codeSize = 6.2;
+      const codeW = textWidth(deckCode, codeSize, HELVETICA_WIDTHS);
+      lines.push(text(`/F1 ${codeSize} Tf`, codeInk, length - side - codeW, row2, deckCode));
+    };
 
     cards.forEach((card, index) => {
       const cardNumber = startIndex + index + 1;
-      const top = PAGE_H - TOP_MARGIN - index * (CARD_H + GAP);
-      const tableTop = top - HEADER_H;
-      const bottom = top - CARD_H;
+      const row = Math.floor(index / layout.columns);
+      const column = index % layout.columns;
+      const left = MARGIN + column * cardW;
+      const top = gridTop - row * cardH;
+      const bottom = top - cardH;
+      const right = left + cardW;
+      const tableX = left + CARD_PAD;
+      const tableTop = top - CARD_PAD;
+      let tableW = cardW - CARD_PAD * 2;
+      let tableBottom = bottom + CARD_PAD;
 
-      lines.push(color(palette.cell, false));
-      lines.push(`${n(MARGIN)} ${n(tableTop - TABLE_H)} ${n(CARD_W)} ${n(TABLE_H)} re f`);
+      lines.push(color(paper, false));
+      lines.push(`${n(left)} ${n(bottom)} ${n(cardW)} ${n(cardH)} re f`);
 
-      lines.push(color(tint, false));
-      lines.push(`${n(MARGIN)} ${n(tableTop - 2 * ROW_H)} ${n(CARD_W)} ${n(ROW_H)} re f`);
+      if (vertical) {
+        const bandTop = bottom + CARD_STRIP;
+        lines.push(color(band, false));
+        lines.push(`${n(left)} ${n(bottom)} ${n(cardW)} ${n(CARD_STRIP)} re f`);
+        dashedLine(lines, left + 4, bandTop, right - 4, bandTop, border, 0.5);
+        lines.push(`q 1 0 0 1 ${n(left)} ${n(bottom)} cm`);
+        drawInfoStrip(cardW, CARD_STRIP, cardNumber);
+        lines.push('Q');
+        tableBottom = bandTop + 5;
+      } else {
+        const stripX = right - CARD_STRIP;
+        lines.push(color(band, false));
+        lines.push(`${n(stripX)} ${n(bottom)} ${n(CARD_STRIP)} ${n(cardH)} re f`);
+        dashedLine(lines, stripX, bottom + 4, stripX, top - 4, border, 0.5);
+        lines.push(`q 0 1 -1 0 ${n(right)} ${n(bottom)} cm`);
+        drawInfoStrip(cardH, CARD_STRIP, cardNumber);
+        lines.push('Q');
+        tableW = stripX - tableX - 5;
+      }
 
-      lines.push(color(palette.header, false));
-      lines.push(`${n(MARGIN)} ${n(top - HEADER_H)} ${n(CARD_W)} ${n(HEADER_H)} re f`);
-
-      lines.push(color(palette.accent, false));
-      lines.push(`${n(MARGIN)} ${n(tableTop - 1.5)} ${n(CARD_W)} 1.5 re f`);
-
-      lines.push('0.75 w');
-      lines.push(color(palette.grid, true));
-      lines.push(`${n(MARGIN)} ${n(bottom)} ${n(CARD_W)} ${n(CARD_H)} re S`);
+      const tableH = tableTop - tableBottom;
+      lines.push('0.9 w');
+      lines.push(color(border, true));
+      lines.push(`${n(tableX)} ${n(tableBottom)} ${n(tableW)} ${n(tableH)} re S`);
 
       lines.push('0.4 w');
-      for (let column = 1; column < 9; column += 1) {
-        const x = MARGIN + column * COL_W;
-        lines.push(`${n(x)} ${n(tableTop - TABLE_H)} m ${n(x)} ${n(tableTop)} l S`);
+      lines.push(color(hair, true));
+      const columnCount = vertical ? 3 : 9;
+      const rowCount = vertical ? 9 : 3;
+      const cellW = tableW / columnCount;
+      const cellH = tableH / rowCount;
+      for (let c = 1; c < columnCount; c += 1) {
+        const x = tableX + c * cellW;
+        lines.push(`${n(x)} ${n(tableBottom)} m ${n(x)} ${n(tableTop)} l S`);
       }
-      for (let row = 1; row < 3; row += 1) {
-        const y = tableTop - row * ROW_H;
-        lines.push(`${n(MARGIN)} ${n(y)} m ${n(MARGIN + CARD_W)} ${n(y)} l S`);
-      }
-
-      const titleX = MARGIN + 32;
-      lines.push(brandMark(MARGIN + 12, top - 23.5, 13, palette.headerInk));
-      lines.push(text('/F2 14 Tf', palette.headerInk, titleX, top - 22.3, `${labels.card} ${cardNumber}`));
-
-      if (label) {
-        const chipW = textWidth(label, 8) + 12;
-        const chipX = right - chipW;
-        const chipY = top - 24.5;
-        lines.push('0.6 w');
-        lines.push(color(palette.headerInk, true));
-        lines.push(`${n(chipX)} ${n(chipY)} ${n(chipW)} 15 re S`);
-        lines.push(text('/F2 8 Tf', palette.headerInk, chipX + 6, top - 20.2, label));
+      for (let r = 1; r < rowCount; r += 1) {
+        const y = tableTop - r * cellH;
+        lines.push(`${n(tableX)} ${n(y)} m ${n(tableX + tableW)} ${n(y)} l S`);
       }
 
-      card.forEach((row, rowIndex) => {
-        row.forEach((value, columnIndex) => {
+      card.forEach((cardRow, cardRowIndex) => {
+        cardRow.forEach((value, cardColumnIndex) => {
           if (value === null) return;
+          const gridRow = vertical ? cardColumnIndex : cardRowIndex;
+          const gridColumn = vertical ? cardRowIndex : cardColumnIndex;
           const digits = String(value).length;
-          const width = (DIGIT_WIDTH / 1000) * 21 * digits;
-          const x = MARGIN + columnIndex * COL_W + COL_W / 2 - width / 2;
-          const y = tableTop - rowIndex * ROW_H - ROW_H / 2 - 7.3;
-          lines.push(text('/F2 21 Tf', palette.numberInk, x, y, String(value)));
+          const width = (DIGIT_WIDTH / 1000) * NUMBER_SIZE * digits;
+          const x = tableX + gridColumn * cellW + cellW / 2 - width / 2;
+          const y = tableTop - gridRow * cellH - cellH / 2 - NUMBER_SIZE * 0.35;
+          lines.push(text(`/F2 ${NUMBER_SIZE} Tf`, ink, x, y, String(value)));
         });
       });
-
-      lines.push(text('/F1 6.5 Tf', muted, MARGIN + 14, bottom + 8.2, `Bingo / 1-90 - ${deckCode}`));
-
-      const siteWidth = textWidth(SITE, 7);
-      const siteX = right - siteWidth;
-      lines.push(brandMark(siteX - 11, bottom + 5.5, 7, palette.accent));
-      lines.push(text('/F1 7 Tf', muted, siteX, bottom + 8.2, SITE));
     });
+
+    // One continuous cut grid: adjacent cards share a line, cut at its center.
+    lines.push(`${n(CUT_WIDTH)} w`);
+    lines.push(color(cut, true));
+    for (let column = 0; column <= columns; column += 1) {
+      const x = MARGIN + column * cardW;
+      lines.push(`${n(x)} ${n(gridBottom)} m ${n(x)} ${n(gridTop)} l S`);
+    }
+    for (let row = 0; row <= rows; row += 1) {
+      const y = gridTop - row * cardH;
+      lines.push(`${n(MARGIN)} ${n(y)} m ${n(gridRight)} ${n(y)} l S`);
+    }
 
     lines.push('Q');
     return lines.join('\n');
@@ -409,7 +471,7 @@
 
     dashedLine(lines, left + pad, top - 158, right - pad, top - 158, colors.border, 0.45);
     lines.push(text('/F1 5.1 Tf', colors.muted, left + pad, top - 166.5, labels.signature));
-    const dateWidth = textWidth(labels.date, 5.1);
+    const dateWidth = textWidth(labels.date, 5.1, HELVETICA_WIDTHS);
     lines.push(text('/F1 5.1 Tf', colors.muted, right - pad - dateWidth, top - 166.5, labels.date));
     lines.push('0.5 w');
     lines.push(color(colors.border, true));
@@ -417,7 +479,7 @@
     lines.push(`${n(right - pad - 42)} ${n(top - 171)} m ${n(right - pad)} ${n(top - 171)} l S`);
 
     lines.push(text('/F1 5.2 Tf', colors.muted, left + pad, top - 184, 'Bingo / 1-90'));
-    const siteWidth = textWidth(SITE, 5.2);
+    const siteWidth = textWidth(SITE, 5.2, HELVETICA_WIDTHS);
     lines.push(brandMark(right - pad - siteWidth - 9, top - 187.5, 5.5, palette.accent));
     lines.push(text('/F1 5.2 Tf', colors.muted, right - pad - siteWidth, top - 184, SITE));
   }
@@ -462,6 +524,10 @@
     lines.push(color(rgb, true));
     lines.push(`${n(x1)} ${n(y1)} m ${n(x2)} ${n(y2)} l S`);
     lines.push('[] 0 d');
+  }
+
+  function brandMarkWidth(size) {
+    return (180 / 196) * size;
   }
 
   function brandMark(x, y, size, rgb) {
@@ -516,6 +582,23 @@
     return a.map((value, index) => Math.round(value + (b[index] - value) * t));
   }
 
+  // Derived colors shared by the PDF and the setup previews.
+  function themeColors(palette) {
+    const paper = palette.cell;
+    const ink = palette.numberInk;
+    const mono = palette.accent[0] === palette.accent[1] && palette.accent[1] === palette.accent[2];
+    const accent = mono ? ink : palette.accent;
+    return {
+      paper,
+      ink,
+      accent,
+      band: mono ? [246, 246, 246] : mix(paper, accent, 0.06),
+      hair: mix(ink, paper, 0.58),
+      border: mix(ink, paper, 0.28),
+      cut: mix(ink, paper, 0.16),
+    };
+  }
+
   function text(font, rgb, x, y, value) {
     return `BT\n${font}\n${color(rgb, false)}\n1 0 0 1 ${n(x)} ${n(y)} Tm\n(${pdfString(value)}) Tj\nET`;
   }
@@ -530,11 +613,11 @@
     return String(Math.round(value * 1000) / 1000);
   }
 
-  function textWidth(value, size) {
+  function textWidth(value, size, widths = BOLD_WIDTHS) {
     let total = 0;
     for (let index = 0; index < value.length; index += 1) {
       const code = value.charCodeAt(index);
-      total += code >= 32 && code <= 126 ? BOLD_WIDTHS[code - 32] : 556;
+      total += code >= 32 && code <= 126 ? widths[code - 32] : 556;
     }
     return (total * size) / 1000;
   }
@@ -603,6 +686,7 @@
     return {
       cards,
       theme: THEME_IDS.includes(data.theme) ? data.theme : 'classico',
+      orientation: resolveOrientation(data.orientation),
       seed: data.seed,
       lang: resolveLang(data.lang),
       label: cleanLabel(data.label),
@@ -613,6 +697,9 @@
     MAX_LABEL,
     THEMES,
     THEME_IDS,
+    DEFAULT_ORIENTATION,
+    resolveOrientation,
+    themeColors,
     cleanLabel,
     buildPdf,
     buildReceipts,

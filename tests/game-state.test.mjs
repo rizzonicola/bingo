@@ -32,6 +32,7 @@ test('loadGame sanitizes drawn numbers, disabled cards, seen, and log', () => {
     cards: [CARD],
     seed: SEED,
     printTheme: 'nope',
+    printOrientation: 'nope',
     printLabel: '  Città  sera 01 ',
     drawn: [3, 12, 12, 91, '4'],
     disabled: [1, 1, 2],
@@ -57,6 +58,7 @@ test('loadGame sanitizes drawn numbers, disabled cards, seen, and log', () => {
   assert.deepEqual(game.drawn, [3, 12, 4]);
   assert.deepEqual(game.disabled, [1]);
   assert.equal(game.printTheme, 'classico');
+  assert.equal(game.printOrientation, 'horizontal');
   assert.equal(game.printLabel, 'Citta sera 01');
   assert.deepEqual(game.log, [{ number: 12, awards: [{ card: 1, tier: 'ambo' }] }]);
   assert.equal(game.seen[1].rows[0], 2);
@@ -86,12 +88,15 @@ test('createGame requires a seed and stores the print language', () => {
   assert.throws(() => State.createGame([CARD], 'classico'), /Invalid seed/);
   assert.throws(() => State.createGame([CARD], 'classico', 'nope'), /Invalid seed/);
   assert.throws(() => State.createGame([CARD, CARD], 'classico', SEED), /Invalid deck/);
-  const game = State.createGame([CARD], 'classico', SEED, 'fr', ' SERA 01 ');
+  const game = State.createGame([CARD], 'classico', SEED, 'fr', ' SERA 01 ', 'vertical');
   assert.equal(game.seed, SEED);
   assert.equal(game.printLang, 'fr');
   assert.equal(game.printLabel, 'SERA 01');
+  assert.equal(game.printOrientation, 'vertical');
   assert.equal(State.createGame([CARD], 'classico', SEED, 'nope').printLang, 'it');
   assert.equal(State.createGame([CARD], 'classico', SEED).printLabel, '');
+  assert.equal(State.createGame([CARD], 'classico', SEED).printOrientation, 'horizontal');
+  assert.equal(State.createGame([CARD], 'classico', SEED, 'it', '', 'nope').printOrientation, 'horizontal');
 });
 
 test('draw appends one log entry and claims each tier once', () => {

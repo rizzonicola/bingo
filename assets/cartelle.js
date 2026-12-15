@@ -49,7 +49,7 @@
     it: {
       ...BINGO_COPY.it,
       docTitle: 'Cartelle del bingo da stampare in PDF, gratis',
-      docDescription: 'Genera fino a 5.000 cartelle numerate e scarica il PDF A4 da stampare: tre per pagina, con ambo, terna, quaterna, cinquina e bingo. Gratis, senza registrazione.',
+      docDescription: 'Genera fino a 5.000 cartelle numerate e scarica il PDF A4 da stampare: sei per pagina, orizzontali o verticali, con ambo, terna, quaterna, cinquina e bingo. Gratis, senza registrazione.',
       ogTitle: 'Cartelle del bingo da stampare in PDF, gratis',
       ogDescription: 'Genera fino a 5.000 cartelle numerate, scarica il PDF A4 e segui ambo, terna, quaterna, cinquina e bingo.',
       skip: 'Vai alle cartelle',
@@ -65,6 +65,9 @@
       countPlus: 'Una cartella in più',
       countHint: max => `Da 1 a ${max}.`,
       cardTheme: 'Tema delle cartelle',
+      cardFormat: 'Formato delle cartelle',
+      formatHorizontal: 'Orizzontale',
+      formatVertical: 'Verticale',
       pdfOnly: 'Solo per il PDF.',
       generate: 'Genera le cartelle',
       download: 'Scarica il PDF',
@@ -75,7 +78,7 @@
       readyTitle: n => `${n} cartelle pronte.`,
       readyNote: 'Scarica il PDF delle cartelle e stampalo. Le ricevute sono un download separato. Poi chiama i numeri da qui.',
       changeCount: 'Cambia numero',
-      setupNote: 'PDF A4 · 3 cartelle per pagina. La generazione può richiedere qualche secondo.',
+      setupNote: 'PDF A4 · 6 cartelle per pagina. La generazione può richiedere qualche secondo.',
       importNote: 'Hai già un PDF o un codice partita? Riprendi le stesse cartelle.',
       importCards: 'Carica il PDF',
       importing: 'Leggo le cartelle dal PDF…',
@@ -179,7 +182,7 @@
     en: {
       ...BINGO_COPY.en,
       docTitle: 'Cards · Bingo',
-      docDescription: 'Generate and print bingo cards, then call the numbers and follow the prizes. Cards that were not handed out stay out of the game.',
+      docDescription: 'Generate up to 5,000 numbered bingo cards and download the A4 PDF: six per page, horizontal or vertical, with prizes from ambo to bingo. Free, no sign-up.',
       ogTitle: 'Cards · Bingo',
       ogDescription: 'Generate the cards, download the PDF, and follow the prizes as you call the numbers.',
       skip: 'Skip to the cards',
@@ -195,6 +198,9 @@
       countPlus: 'One more card',
       countHint: max => `From 1 to ${max}.`,
       cardTheme: 'Card theme',
+      cardFormat: 'Card layout',
+      formatHorizontal: 'Horizontal',
+      formatVertical: 'Vertical',
       pdfOnly: 'For the PDF only.',
       generate: 'Generate cards',
       download: 'Download PDF',
@@ -205,7 +211,7 @@
       readyTitle: n => `${n} cards ready.`,
       readyNote: 'Download and print the cards PDF. Receipts are a separate download. Then call the numbers from here.',
       changeCount: 'Change number',
-      setupNote: 'A4 PDF · 3 cards per page. Generation can take a few seconds.',
+      setupNote: 'A4 PDF · 6 cards per page. Generation can take a few seconds.',
       importNote: 'Already have a PDF or a game code? Load the same cards.',
       importCards: 'Load the PDF',
       importing: 'Reading the cards from the PDF…',
@@ -307,7 +313,7 @@
     fr: {
       ...BINGO_COPY.fr,
       docTitle: 'Cartes · Bingo',
-      docDescription: 'Générez et imprimez les cartes du bingo, puis tirez les numéros et suivez les prix. Les cartes non distribuées restent hors du jeu.',
+      docDescription: 'Générez jusqu’à 5 000 cartes de bingo numérotées et téléchargez le PDF A4 : six par page, horizontales ou verticales, avec les prix de l’ambo au bingo. Gratuit, sans inscription.',
       ogTitle: 'Cartes · Bingo',
       ogDescription: 'Générez les cartes, téléchargez le PDF et suivez les prix pendant que vous tirez les numéros.',
       skip: 'Aller aux cartes',
@@ -323,6 +329,9 @@
       countPlus: 'Une carte de plus',
       countHint: max => `De 1 à ${max}.`,
       cardTheme: 'Thème des cartes',
+      cardFormat: 'Format des cartes',
+      formatHorizontal: 'Horizontal',
+      formatVertical: 'Vertical',
       pdfOnly: 'Pour le PDF uniquement.',
       generate: 'Générer les cartes',
       download: 'Télécharger le PDF',
@@ -333,7 +342,7 @@
       readyTitle: n => `${n} cartes prêtes.`,
       readyNote: 'Téléchargez et imprimez le PDF des cartes. Les reçus se téléchargent séparément. Ensuite, tirez les numéros ici.',
       changeCount: 'Changer le nombre',
-      setupNote: 'PDF A4 · 3 cartes par page. La génération peut prendre quelques secondes.',
+      setupNote: 'PDF A4 · 6 cartes par page. La génération peut prendre quelques secondes.',
       importNote: 'Vous avez déjà un PDF ou un code de partie ? Reprenez les mêmes cartes.',
       importCards: 'Charger le PDF',
       importing: 'Lecture des cartes dans le PDF…',
@@ -442,6 +451,7 @@
   let game = State.loadGame(readStored(STATE_KEY, null), DEFAULT_THEME);
   let gameCodeCache = { cards: null, seed: '', value: '' };
   let selectedTheme = DEFAULT_THEME;
+  let selectedOrientation = Pdf.DEFAULT_ORIENTATION;
   let pendingPdf = null;
   let cardsPage = 0;
   let busy = false;
@@ -481,6 +491,7 @@
     countHint: document.getElementById('count-hint'),
     printLabel: document.getElementById('print-label'),
     themeChoices: document.getElementById('theme-choices'),
+    formatChoices: document.getElementById('format-choices'),
     downloadButton: document.getElementById('download-button'),
     setupReceiptsButton: document.getElementById('setup-receipts-button'),
     importButton: document.getElementById('import-button'),
@@ -599,6 +610,8 @@
   function init() {
     ui.build();
     buildThemeChoices();
+    selectedOrientation = game ? game.printOrientation : Pdf.DEFAULT_ORIENTATION;
+    syncOrientation();
     applyPrintLabel(game ? game.printLabel : '');
     dom.cardCount.min = String(Cards.MIN_CARDS);
     dom.cardCount.max = String(Cards.MAX_CARDS);
@@ -748,12 +761,12 @@
 
       const body = document.createElement('span');
       body.className = 'choice__body theme-choice__body';
-      body.style.setProperty('--print-header', cssColor(theme.header));
-      body.style.setProperty('--print-header-ink', cssColor(theme.headerInk));
       body.style.setProperty('--print-ink', cssColor(theme.numberInk));
       body.style.setProperty('--print-grid', cssColor(theme.grid));
       body.style.setProperty('--print-cell', cssColor(theme.cell));
-      body.style.setProperty('--print-accent', cssColor(theme.accent));
+      const colors = Pdf.themeColors(theme);
+      body.style.setProperty('--print-band', cssColor(colors.band));
+      body.style.setProperty('--print-border', cssColor(colors.border));
 
       const preview = document.createElement('span');
       preview.className = 'theme-preview';
@@ -768,7 +781,7 @@
         if (filled.has(cell)) mini.classList.add('is-filled');
         grid.appendChild(mini);
       }
-      preview.append(band, grid);
+      preview.append(grid, band);
 
       const text = document.createElement('span');
       text.className = 'choice__label';
@@ -789,6 +802,12 @@
 
   function cssColor(rgb) {
     return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+  }
+
+  function syncOrientation() {
+    dom.formatChoices.querySelectorAll('input[name="print-format"]').forEach(input => {
+      input.checked = input.value === selectedOrientation;
+    });
   }
 
   function applyPrintLabel(label) {
@@ -1379,12 +1398,19 @@
 
       const label = Pdf.cleanLabel(dom.printLabel.value);
       dom.printLabel.value = label;
-      const pdf = Pdf.buildPdf({ cards, seed, theme: selectedTheme, lang: resolvedLang, label });
+      const pdf = Pdf.buildPdf({
+        cards,
+        seed,
+        theme: selectedTheme,
+        lang: resolvedLang,
+        label,
+        orientation: selectedOrientation,
+      });
       pendingPdf = {
         blob: new Blob([pdf], { type: 'application/pdf' }),
         filename: Pdf.pdfFilename(count, label),
       };
-      commitGame(State.createGame(cards, selectedTheme, seed, resolvedLang, label));
+      commitGame(State.createGame(cards, selectedTheme, seed, resolvedLang, label, selectedOrientation));
       setUrlCode(gameCode());
       cardsPage = 0;
       setSetupState('ready');
@@ -1422,7 +1448,8 @@
         deck.seed,
         deck.lang,
         t('importedAnnounce', formatNumber(deck.cards.length)),
-        deck.label
+        deck.label,
+        deck.orientation
       );
     } catch (error) {
       game = null;
@@ -1436,13 +1463,15 @@
     }
   }
 
-  function enterGame(cards, theme, seed, lang, message, label = '') {
+  function enterGame(cards, theme, seed, lang, message, label = '', orientation = Pdf.DEFAULT_ORIENTATION) {
     cooldown.clear();
-    commitGame(State.createGame(cards, theme, seed, lang, label));
+    commitGame(State.createGame(cards, theme, seed, lang, label, orientation));
     applyPrintLabel(game.printLabel);
     pendingPdf = null;
     cardsPage = 0;
     selectedTheme = theme;
+    selectedOrientation = game.printOrientation;
+    syncOrientation();
     render();
     announce(message);
     dom.drawButton.focus();
@@ -1480,7 +1509,8 @@
         parsed.seed,
         resolvedLang,
         t('codeAnnounce', formatNumber(cards.length)),
-        dom.printLabel.value
+        dom.printLabel.value,
+        selectedOrientation
       );
     } catch (error) {
       game = null;
@@ -1544,6 +1574,7 @@
         theme: game.printTheme,
         lang: game.printLang,
         label: game.printLabel,
+        orientation: game.printOrientation,
       });
       downloadBlob(
         new Blob([pdf], { type: 'application/pdf' }),
@@ -1565,6 +1596,7 @@
         theme: game.printTheme,
         lang: game.printLang,
         label: game.printLabel,
+        orientation: game.printOrientation,
       });
       downloadBlob(new Blob([pdf], { type: 'application/pdf' }), Pdf.pdfFilename(game.cards.length, game.printLabel));
     } catch (error) {
@@ -1673,6 +1705,7 @@
     pendingPdf = null;
     cardsPage = 0;
     selectedTheme = DEFAULT_THEME;
+    selectedOrientation = Pdf.DEFAULT_ORIENTATION;
     clearStoredGame();
     setUrlCode('');
     if (dom.cardsDialog.open) closeDialog(dom.cardsDialog);
@@ -1681,6 +1714,7 @@
     dom.themeChoices.querySelectorAll('input[name="print-theme"]').forEach(input => {
       input.checked = input.value === selectedTheme;
     });
+    syncOrientation();
     clearSetupError();
     hideRangeError();
     dom.cardsError.hidden = true;
@@ -1806,6 +1840,12 @@
       const input = event.target.closest('input[name="print-theme"]');
       if (!input || !input.checked) return;
       selectedTheme = input.value;
+      clearSetupError();
+    });
+    dom.formatChoices.addEventListener('change', event => {
+      const input = event.target.closest('input[name="print-format"]');
+      if (!input || !input.checked) return;
+      selectedOrientation = input.value;
       clearSetupError();
     });
 

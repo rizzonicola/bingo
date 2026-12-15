@@ -7,7 +7,7 @@
   const Pdf = root.BingoPdf;
   const { TOTAL, LANGUAGES } = root.BingoCommon;
 
-  function createGame(cards, printTheme, seed, printLang = 'it', printLabel = '') {
+  function createGame(cards, printTheme, seed, printLang = 'it', printLabel = '', printOrientation = Pdf.DEFAULT_ORIENTATION) {
     if (!Cards.isSeed(seed)) throw new Error('Invalid seed.');
     if (!Cards.validateDeck(cards)) throw new Error('Invalid deck.');
     return {
@@ -16,6 +16,7 @@
       seed,
       printLang: LANGUAGES.includes(printLang) ? printLang : 'it',
       printLabel: Pdf.cleanLabel(printLabel),
+      printOrientation: Pdf.resolveOrientation(printOrientation),
       drawn: [],
       disabled: [],
       seen: Prizes.emptySeen(cards.length),
@@ -47,6 +48,7 @@
       seed: stored.seed,
       printLang: LANGUAGES.includes(stored.printLang) ? stored.printLang : 'it',
       printLabel: Pdf.cleanLabel(stored.printLabel),
+      printOrientation: Pdf.resolveOrientation(stored.printOrientation),
       drawn,
       disabled,
       seen,

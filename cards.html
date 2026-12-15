@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Cartelle del bingo da stampare in PDF, gratis</title>
-<meta name="description" content="Genera fino a 5.000 cartelle numerate e scarica il PDF A4 da stampare: tre per pagina, con ambo, terna, quaterna, cinquina e bingo. Gratis, senza registrazione.">
+<meta name="description" content="Genera fino a 5.000 cartelle numerate e scarica il PDF A4 da stampare: sei per pagina, orizzontali o verticali, con ambo, terna, quaterna, cinquina e bingo. Gratis, senza registrazione.">
 <meta name="robots" content="index, follow, max-image-preview:large">
 <link rel="canonical" href="https://bingo.poppi.cc/cards">
 <meta name="page-type" content="software">
@@ -36,7 +36,7 @@
       "@id": "https://bingo.poppi.cc/cards#app",
       "name": "Cartelle del bingo da stampare",
       "url": "https://bingo.poppi.cc/cards",
-      "description": "Genera fino a 5.000 cartelle del bingo numerate e scarica il PDF A4 da stampare, tre per pagina.",
+      "description": "Genera fino a 5.000 cartelle del bingo numerate e scarica il PDF A4 da stampare, sei per pagina, orizzontali o verticali.",
       "applicationCategory": "GameApplication",
       "operatingSystem": "Any",
       "browserRequirements": "Requires JavaScript",
@@ -49,7 +49,7 @@
       },
       "featureList": [
         "Fino a 5.000 cartelle numerate",
-        "PDF A4 con tre cartelle per pagina",
+        "PDF A4 con sei cartelle per pagina, orizzontali o verticali",
         "Ambo, terna, quaterna, cinquina e bingo",
         "Cartelle non distribuite disattivabili"
       ],
@@ -216,6 +216,35 @@
             <p class="field-hint field-hint--top" data-i18n="pdfOnly">Solo per il PDF.</p>
             <div class="theme-cards" id="theme-choices"></div>
           </fieldset>
+
+          <fieldset class="field setup-format" id="format-choices">
+            <legend class="field-label" data-i18n="cardFormat">Formato delle cartelle</legend>
+            <div class="format-cards">
+              <label class="choice format-choice">
+                <input class="sr-only" type="radio" name="print-format" value="horizontal" checked>
+                <span class="choice__body format-choice__body">
+                  <span class="format-preview format-preview--horizontal" aria-hidden="true">
+                    <span class="format-preview__card"></span><span class="format-preview__card"></span>
+                    <span class="format-preview__card"></span><span class="format-preview__card"></span>
+                    <span class="format-preview__card"></span><span class="format-preview__card"></span>
+                  </span>
+                  <span class="choice__label"><span data-i18n="formatHorizontal">Orizzontale</span><small>2 × 3</small></span>
+                  <span class="choice__mark" aria-hidden="true"></span>
+                </span>
+              </label>
+              <label class="choice format-choice">
+                <input class="sr-only" type="radio" name="print-format" value="vertical">
+                <span class="choice__body format-choice__body">
+                  <span class="format-preview format-preview--vertical" aria-hidden="true">
+                    <span class="format-preview__card"></span><span class="format-preview__card"></span><span class="format-preview__card"></span>
+                    <span class="format-preview__card"></span><span class="format-preview__card"></span><span class="format-preview__card"></span>
+                  </span>
+                  <span class="choice__label"><span data-i18n="formatVertical">Verticale</span><small>3 × 2</small></span>
+                  <span class="choice__mark" aria-hidden="true"></span>
+                </span>
+              </label>
+            </div>
+          </fieldset>
         </div>
 
         <fieldset class="field setup-custom" id="setup-custom">
@@ -242,7 +271,7 @@
             </svg>
             <span data-i18n="generate">Genera le cartelle</span>
           </button>
-          <p class="setup-note" data-i18n="setupNote">PDF A4 · 3 cartelle per pagina. La generazione può richiedere qualche secondo.</p>
+          <p class="setup-note" data-i18n="setupNote">PDF A4 · 6 cartelle per pagina. La generazione può richiedere qualche secondo.</p>
           <div class="setup-import">
             <p class="setup-import__note" data-i18n="importNote">Hai già un PDF o un codice partita? Riprendi le stesse cartelle.</p>
             <button class="btn-secondary setup-import__button" type="button" id="import-button">
@@ -458,7 +487,7 @@
 
     <section class="about" aria-labelledby="about-title" lang="it">
       <h2 id="about-title">Cartelle del bingo da stampare in PDF</h2>
-      <p>Prepara le cartelle per una serata di bingo o tombola: scegli quante ne servono, genera il PDF A4 con tre cartelle per pagina e stampalo. Ogni cartella è numerata e contiene 15 numeri tra 1 e 90; le cartelle che non distribuisci si possono disattivare, così i premi vengono cercati solo su quelle in gioco.</p>
+      <p>Prepara le cartelle per una serata di bingo o tombola: scegli quante ne servono, genera il PDF A4 con sei cartelle per pagina, orizzontali o verticali, e stampalo. Ogni cartella è numerata e contiene 15 numeri tra 1 e 90; le cartelle che non distribuisci si possono disattivare, così i premi vengono cercati solo su quelle in gioco.</p>
       <p>Non servono account né software: <a href="./">apri il tabellone</a>, estrai i numeri e segui ambo, terna, quaterna, cinquina e bingo. La partita e le cartelle restano salvate su questo dispositivo.</p>
     </section>
   </main>

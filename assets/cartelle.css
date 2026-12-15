@@ -52,8 +52,18 @@
 .setup-fields {
   display: grid;
   grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+  grid-template-areas:
+    "count theme"
+    "format format";
   gap: clamp(20px, 3vw, 40px);
   align-items: start;
+}
+.setup-count { grid-area: count; }
+.setup-theme { grid-area: theme; }
+.setup-format {
+  grid-area: format;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
 }
 .field { min-width: 0; }
 .field-label {
@@ -143,7 +153,6 @@
 .theme-choice .choice__label { font-size: 13px; }
 .theme-preview {
   display: flex;
-  flex-direction: column;
   width: 100%;
   aspect-ratio: 1.7 / 1;
   overflow: hidden;
@@ -152,9 +161,9 @@
   background: var(--print-cell, #fff);
 }
 .theme-preview__band {
-  height: 22%;
-  background: var(--print-header, #0d766e);
-  border-bottom: 2px solid var(--print-accent, #0d766e);
+  width: 20%;
+  background: var(--print-band, #f6f6f6);
+  border-left: 1px dashed var(--print-border, #b3b3b3);
 }
 .theme-preview__grid {
   display: grid;
@@ -170,6 +179,42 @@
   border-radius: 999px;
   background: var(--print-ink, #1a2122);
   transform: scale(.45);
+}
+.format-cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  max-width: 560px;
+}
+.format-choice__body { min-height: 66px; }
+.format-preview {
+  display: grid;
+  flex: 0 0 auto;
+  gap: 2px;
+  padding: 3px;
+  border: 1px solid var(--line-strong);
+  border-radius: 3px;
+  color: var(--muted);
+}
+.format-preview--horizontal {
+  width: 42px;
+  height: 30px;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+}
+.format-preview--vertical {
+  width: 30px;
+  height: 42px;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+}
+.format-preview__card {
+  border: 1px solid currentColor;
+  border-radius: 1px;
+}
+.choice input:checked + .choice__body .format-preview {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 .setup-custom {
   padding-top: 18px;
@@ -888,7 +933,13 @@
   .cartelle-game > .board-panel { grid-area: board; }
   .prizes--previous { grid-area: previous; min-height: 0; }
   .prizes--previous .prize-log { max-height: none; }
-  .setup-fields { grid-template-columns: minmax(0, 1fr); }
+  .setup-fields {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "count"
+      "theme"
+      "format";
+  }
   .setup-custom__row { grid-template-columns: minmax(0, 1fr); }
 }
 
@@ -905,6 +956,21 @@
   .theme-cards { grid-template-columns: 1fr 1fr; }
   .theme-choice__body { padding: 9px; }
   .theme-choice .choice__label { font-size: 12.5px; }
+  .format-choice__body {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+    padding: 9px;
+  }
+  .format-choice .choice__mark {
+    position: absolute;
+    top: 9px;
+    right: 9px;
+    width: 16px;
+    height: 16px;
+    margin: 0;
+  }
+  .format-choice .choice__label { font-size: 13px; }
   .setup-note { text-align: left; }
   .setup-code__row { flex-direction: column; }
   .setup-code__button { width: 100%; }
