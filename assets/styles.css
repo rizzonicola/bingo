@@ -512,7 +512,7 @@ kbd {
   color: var(--muted);
   font-size: clamp(80px, 7vw, 104px);
   font-weight: 500;
-  opacity: .42;
+  opacity: .95;
 }
 .stage__number.is-dealing { animation: deal 480ms var(--ease) both; }
 @keyframes deal {
@@ -697,8 +697,9 @@ kbd {
 
 /* Crawlable page summary */
 .about {
-  max-width: 80ch;
+  max-width: 64ch;
   padding-top: 4px;
+  text-wrap: pretty;
   color: var(--muted);
   font-size: 14px;
   line-height: 1.6;
@@ -793,7 +794,7 @@ kbd {
 .legal-main {
   flex: 1;
   width: 100%;
-  max-width: 78ch;
+  max-width: 64ch;
   margin: 0 auto;
 }
 .legal-head__meta {
@@ -851,7 +852,7 @@ kbd {
   font-size: .9em;
 }
 .legal a {
-  color: var(--accent-strong);
+  color: var(--ink);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -877,7 +878,8 @@ dialog::backdrop {
   max-height: 100dvh;
   margin: 0;
   overflow: hidden;
-  border-left: 1px solid var(--line);
+  border: 1px solid var(--line);
+  border-right: 0;
   border-radius: 20px 0 0 20px;
   background: var(--surface);
 }
@@ -1086,10 +1088,11 @@ dialog::backdrop {
   line-height: 1.2;
 }
 .choice__label small {
-  color: var(--muted);
+  color: var(--ink);
   font-size: 11.5px;
   font-weight: 500;
   line-height: 1.2;
+  opacity: .7;
 }
 .choice__mark {
   position: relative;
@@ -1194,33 +1197,41 @@ dialog::backdrop {
   transform: translate(18px, -50%);
 }
 .swatch {
+  position: relative;
   width: 26px;
   height: 26px;
+  overflow: hidden;
   border: 1px solid var(--line-strong);
   border-radius: 50%;
 }
 .swatch--system { background: linear-gradient(135deg, #f6f8f4 0 50%, #1a2122 50% 100%); }
 .swatch--light { background: #f6f8f4; }
 .swatch--dark { background: #1a2122; border-color: rgba(242, 243, 236, .3); }
+.swatch--xmas::before,
+.swatch--xmas-light::before,
+.swatch--xmas-light::after,
+.swatch--xmas-red::before {
+  content: "";
+  position: absolute;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
 .swatch--xmas {
   border-color: rgba(232, 195, 117, .5);
-  background:
-    radial-gradient(circle at 72% 28%, #e8c375 0 16%, transparent 17%),
-    linear-gradient(135deg, #0c1711 0 55%, #24402c 55% 100%);
+  background: linear-gradient(135deg, #0c1711 0 55%, #24402c 55% 100%);
 }
+.swatch--xmas::before { top: 12%; right: 12%; width: 32%; background: #e8c375; }
 .swatch--xmas-light {
   border-color: rgba(179, 38, 30, .45);
-  background:
-    radial-gradient(circle at 72% 28%, #b3261e 0 18%, transparent 19%),
-    radial-gradient(circle at 30% 74%, #e8c375 0 12%, transparent 13%),
-    linear-gradient(135deg, #f1e8d8 0 55%, #e6d7bf 55% 100%);
+  background: linear-gradient(135deg, #f1e8d8 0 55%, #e6d7bf 55% 100%);
 }
+.swatch--xmas-light::before { top: 10%; right: 10%; width: 36%; background: #b3261e; }
+.swatch--xmas-light::after { bottom: 14%; left: 18%; width: 24%; background: #e8c375; }
 .swatch--xmas-red {
   border-color: rgba(248, 233, 216, .28);
-  background:
-    radial-gradient(circle at 72% 28%, #8fd8ab 0 16%, transparent 17%),
-    linear-gradient(135deg, #1b0c0d 0 55%, #5c1f24 55% 100%);
+  background: linear-gradient(135deg, #1b0c0d 0 55%, #5c1f24 55% 100%);
 }
+.swatch--xmas-red::before { top: 12%; right: 12%; width: 32%; background: #8fd8ab; }
 .drawer__foot { margin-top: auto; padding-top: 8px; }
 .btn-secondary, .btn-danger {
   display: inline-flex;
@@ -1385,8 +1396,8 @@ dialog::backdrop {
     width: 100%;
     height: auto;
     max-height: 92dvh;
-    border-top: 1px solid var(--line);
-    border-left: 0;
+    border: 1px solid var(--line);
+    border-bottom: 0;
     border-radius: 18px 18px 0 0;
   }
   .drawer__panel {

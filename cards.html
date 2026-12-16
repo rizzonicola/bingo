@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it" class="no-js" data-type="software" data-radius="soft" data-buttons="solid">
+<html lang="it" class="no-js" data-theme="christmas-light" data-type="software" data-radius="soft" data-buttons="solid">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,7 +10,7 @@
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#121617" id="theme-color">
+<meta name="theme-color" content="#f1e8d8" id="theme-color">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bingo">
 <meta property="og:locale" content="it_IT">
@@ -86,28 +86,7 @@
 <link rel="preload" href="assets/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css">
 <link rel="stylesheet" href="assets/cartelle.css">
-<script>
-  (() => {
-    const root = document.documentElement;
-    root.classList.replace('no-js', 'js');
-    let prefs = {};
-    // Legacy key kept so existing preferences survive the rebrand.
-    try { prefs = JSON.parse(localStorage.getItem('tombola.prefs.v1') || '{}') || {}; } catch (error) {}
-    const colors = {
-      light: '#e8ece7',
-      dark: '#121617',
-      christmas: '#0c1711',
-      'christmas-light': '#f1e8d8',
-      'christmas-red': '#1b0c0d',
-    };
-    const theme = Object.hasOwn(colors, prefs.theme)
-      ? prefs.theme
-      : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    root.dataset.theme = theme;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = colors[theme];
-  })();
-</script>
+<script src="assets/theme.js"></script>
 <script src="assets/names.js" defer></script>
 <script src="assets/copy.js" defer></script>
 <script src="assets/common.js" defer></script>
@@ -561,6 +540,21 @@
       <button class="btn-secondary btn-secondary--wide" type="button" data-close data-i18n="done">Fatto</button>
     </div>
   </div>
+</dialog>
+
+<dialog class="confirm download-dialog" id="download-dialog" aria-labelledby="download-title" aria-describedby="download-lede">
+  <form method="dialog">
+    <h2 id="download-title" data-i18n="downloadTitle">Tema del PDF</h2>
+    <p class="confirm__body" id="download-lede" data-i18n="downloadLede">Scegli il tema delle cartelle. Il mazzo e il codice partita restano gli stessi.</p>
+    <fieldset class="field download-dialog__themes">
+      <legend class="sr-only" data-i18n="cardTheme">Tema delle cartelle</legend>
+      <div class="theme-cards" id="download-themes"></div>
+    </fieldset>
+    <div class="confirm__actions">
+      <button class="btn-secondary" value="cancel" data-i18n="cancel">Annulla</button>
+      <button class="btn-draw" value="confirm" data-i18n="download">Scarica il PDF</button>
+    </div>
+  </form>
 </dialog>
 
 <dialog class="drawer" id="settings-dialog" aria-labelledby="settings-title" aria-describedby="settings-lede">

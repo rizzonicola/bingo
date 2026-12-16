@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="it" class="no-js" data-type="software" data-radius="soft" data-buttons="solid">
+<html lang="it" class="no-js" data-theme="christmas-light" data-type="software" data-radius="soft" data-buttons="solid">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -10,7 +10,7 @@
 <meta name="page-type" content="software">
 <meta name="site-kind" content="software">
 <meta name="color-scheme" content="dark light">
-<meta name="theme-color" content="#121617" id="theme-color">
+<meta name="theme-color" content="#f1e8d8" id="theme-color">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Bingo">
 <meta property="og:locale" content="it_IT">
@@ -49,27 +49,7 @@
 <link rel="preload" href="assets/fonts/gabarito-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/styles.css">
 <noscript><style>.legal[hidden] { display: block !important; }</style></noscript>
-<script>
-  (() => {
-    const root = document.documentElement;
-    root.classList.replace('no-js', 'js');
-    let prefs = {};
-    try { prefs = JSON.parse(localStorage.getItem('tombola.prefs.v1') || '{}') || {}; } catch (error) {}
-    const colors = {
-      light: '#e8ece7',
-      dark: '#121617',
-      christmas: '#0c1711',
-      'christmas-light': '#f1e8d8',
-      'christmas-red': '#1b0c0d',
-    };
-    const theme = Object.hasOwn(colors, prefs.theme)
-      ? prefs.theme
-      : (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
-    root.dataset.theme = theme;
-    const meta = document.querySelector('meta[name="theme-color"]');
-    if (meta) meta.content = colors[theme];
-  })();
-</script>
+<script src="assets/theme.js"></script>
 <script src="assets/copy.js" defer></script>
 <script src="assets/common.js" defer></script>
 <script src="assets/privacy.js" defer></script>

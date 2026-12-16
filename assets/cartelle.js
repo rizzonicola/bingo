@@ -33,7 +33,7 @@
   // The main board keeps its own key; the card game is a separate game.
   const STATE_KEY = 'bingo.cards.v1';
   const DEFAULT_COUNT = 12;
-  const DEFAULT_THEME = 'classico';
+  const DEFAULT_THEME = 'crema';
   const PAGE_SIZE = 200;
   const MAX_IMPORT_BYTES = 50 * 1024 * 1024;
   const NUMBER_LOCALES = { it: 'it-IT', en: 'en-GB', fr: 'fr-FR' };
@@ -71,6 +71,8 @@
       pdfOnly: 'Solo per il PDF.',
       generate: 'Genera le cartelle',
       download: 'Scarica il PDF',
+      downloadTitle: 'Tema del PDF',
+      downloadLede: 'Scegli il tema delle cartelle. Il mazzo e il codice partita restano gli stessi.',
       receiptsDownload: 'Scarica le ricevute',
       preparing: 'Preparo le cartelle…',
       generating: (done, total) => `Genero ${done} di ${total} cartelle…`,
@@ -204,6 +206,8 @@
       pdfOnly: 'For the PDF only.',
       generate: 'Generate cards',
       download: 'Download PDF',
+      downloadTitle: 'PDF theme',
+      downloadLede: 'Choose the card theme. The deck and game code stay the same.',
       receiptsDownload: 'Download receipts',
       preparing: 'Preparing the cards…',
       generating: (done, total) => `Generating ${done} of ${total} cards…`,
@@ -335,6 +339,8 @@
       pdfOnly: 'Pour le PDF uniquement.',
       generate: 'Générer les cartes',
       download: 'Télécharger le PDF',
+      downloadTitle: 'Thème du PDF',
+      downloadLede: 'Choisissez le thème des cartes. Le jeu et le code de partie restent identiques.',
       receiptsDownload: 'Télécharger les reçus',
       preparing: 'Préparation des cartes…',
       generating: (done, total) => `Génération de ${done} cartes sur ${total}…`,
@@ -568,6 +574,8 @@
     cardsNext: document.getElementById('cards-next'),
     cardsError: document.getElementById('cards-error'),
     redownloadButton: document.getElementById('redownload-button'),
+    downloadDialog: document.getElementById('download-dialog'),
+    downloadThemeChoices: document.getElementById('download-themes'),
     receiptsButton: document.getElementById('receipts-button'),
     newCardsButton: document.getElementById('new-cards-button'),
     resetDialog: document.getElementById('reset-dialog'),
@@ -609,7 +617,8 @@
 
   function init() {
     ui.build();
-    buildThemeChoices();
+    buildThemeChoices(dom.themeChoices, 'print-theme', selectedTheme);
+    buildThemeChoices(dom.downloadThemeChoices, 'download-theme', DEFAULT_THEME);
     selectedOrientation = game ? game.printOrientation : Pdf.DEFAULT_ORIENTATION;
     syncOrientation();
     applyPrintLabel(game ? game.printLabel : '');
@@ -743,7 +752,7 @@
     }, 3000);
   }
 
-  function buildThemeChoices() {
+  function buildThemeChoices(container, name, checkedTheme) {
     const filled = new Set([0, 1, 3, 5, 7, 10, 11, 13, 15, 17, 18, 20, 21, 23, 25]);
     const fragment = document.createDocumentFragment();
 
@@ -755,9 +764,9 @@
       const input = document.createElement('input');
       input.className = 'sr-only';
       input.type = 'radio';
-      input.name = 'print-theme';
+      input.name = name;
       input.value = id;
-      input.checked = id === selectedTheme;
+      input.checked = id === checkedTheme;
 
       const body = document.createElement('span');
       body.className = 'choice__body theme-choice__body';
@@ -797,7 +806,7 @@
       fragment.appendChild(label);
     });
 
-    dom.themeChoices.replaceChildren(fragment);
+    container.replaceChildren(fragment);
   }
 
   function cssColor(rgb) {
@@ -1585,25 +1594,44 @@
     }
   }
 
-  function redownloadPdf() {
+  function openDownloadDialog() {
     if (!game) return;
     dom.cardsError.hidden = true;
-    dom.redownloadButton.disabled = true;
+    syncDownloadTheme(game.printTheme);
+    dom.downloadDialog.returnValue = '';
+    openDialog(dom.downloadDialog);
+    const checked = dom.downloadThemeChoices.querySelector('input:checked');
+    if (checked) checked.focus();
+  }
+
+  function syncDownloadTheme(theme) {
+    dom.downloadThemeChoices.querySelectorAll('input').forEach(input => {
+      input.checked = input.value === theme;
+    });
+  }
+
+  function downloadTheme() {
+    const input = dom.downloadThemeChoices.querySelector('input:checked');
+    return input && Pdf.THEME_IDS.includes(input.value) ? input.value : game.printTheme;
+  }
+
+  function downloadPdf() {
+    if (!game) return;
+    const themeId = downloadTheme();
+    setNotice(dom.cardsError, '');
     try {
       const pdf = Pdf.buildPdf({
         cards: game.cards,
         seed: game.seed,
-        theme: game.printTheme,
+        theme: themeId,
         lang: game.printLang,
         label: game.printLabel,
         orientation: game.printOrientation,
       });
       downloadBlob(new Blob([pdf], { type: 'application/pdf' }), Pdf.pdfFilename(game.cards.length, game.printLabel));
+      if (themeId !== game.printTheme) commitGame({ ...game, printTheme: themeId });
     } catch (error) {
-      dom.cardsError.textContent = t('redownloadError');
-      dom.cardsError.hidden = false;
-    } finally {
-      dom.redownloadButton.disabled = false;
+      setNotice(dom.cardsError, t('redownloadError'));
     }
   }
 
@@ -1875,6 +1903,14 @@
       syncModalLock();
       (game ? dom.cardsButton : dom.cardCount).focus();
     });
+    dom.downloadDialog.addEventListener('click', event => {
+      if (event.target === dom.downloadDialog) closeDialog(dom.downloadDialog, 'cancel');
+    });
+    dom.downloadDialog.addEventListener('close', () => {
+      syncModalLock();
+      if (dom.downloadDialog.returnValue === 'confirm') downloadPdf();
+      dom.redownloadButton.focus();
+    });
 
     dom.resetDialog.addEventListener('click', event => {
       if (event.target === dom.resetDialog) closeDialog(dom.resetDialog, 'cancel');
@@ -1916,7 +1952,7 @@
     dom.rangeInput.addEventListener('input', hideRangeError);
     dom.disableRange.addEventListener('click', () => applyRange('disable'));
     dom.enableRange.addEventListener('click', () => applyRange('enable'));
-    dom.redownloadButton.addEventListener('click', redownloadPdf);
+    dom.redownloadButton.addEventListener('click', openDownloadDialog);
     dom.setupReceiptsButton.addEventListener('click', () => downloadReceipts(dom.setupError));
     dom.receiptsButton.addEventListener('click', () => downloadReceipts(dom.cardsError));
     dom.newCardsButton.addEventListener('click', openNewCardsDialog);

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import '../assets/core.js';
 import '../assets/prizes.js';
 import '../assets/pdf.js';
+import '../assets/theme.js';
 import '../assets/common.js';
 import '../assets/game-state.js';
 

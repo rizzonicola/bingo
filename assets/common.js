@@ -11,16 +11,9 @@
     (_, index) => PACE_MIN_MS + index * PACE_STEP_MS
   );
   const PACE_TICKS = [PACE_MIN_MS, DEFAULT_PACE_MS, 1000, 1500, PACE_MAX_MS];
-  const PREFS_KEY = 'tombola.prefs.v1';
   const LANGUAGES = ['it', 'en', 'fr'];
-  const THEMES = ['system', 'light', 'dark', 'christmas', 'christmas-light', 'christmas-red'];
-  const THEME_COLORS = {
-    light: '#e8ece7',
-    dark: '#121617',
-    christmas: '#0c1711',
-    'christmas-light': '#f1e8d8',
-    'christmas-red': '#1b0c0d',
-  };
+  // theme.js must load first (defines BingoTheme).
+  const { PREFS_KEY, THEMES, THEME_COLORS, DEFAULT_THEME, resolveTheme } = root.BingoTheme;
   const LANGUAGE_NAMES = { it: 'Italiano', en: 'English', fr: 'Français' };
 
   function randomIndex(max) {
@@ -67,7 +60,7 @@
     const stored = readStored(PREFS_KEY, {}) || {};
     return {
       lang: ['system', ...LANGUAGES].includes(stored.lang) ? stored.lang : 'it',
-      theme: THEMES.includes(stored.theme) ? stored.theme : 'system',
+      theme: THEMES.includes(stored.theme) ? stored.theme : DEFAULT_THEME,
       names: stored.names === true,
       pace: DRAW_PACES.includes(stored.pace) ? stored.pace : DEFAULT_PACE_MS,
     };
@@ -85,9 +78,7 @@
   }
 
   function applyTheme(prefs, darkMedia) {
-    const effective = prefs.theme === 'system'
-      ? (darkMedia.matches ? 'dark' : 'light')
-      : prefs.theme;
+    const effective = resolveTheme(prefs.theme, darkMedia.matches);
     document.documentElement.dataset.theme = effective;
     const meta = document.querySelector('meta[name="theme-color"]');
     if (meta) meta.content = THEME_COLORS[effective] || THEME_COLORS.light;

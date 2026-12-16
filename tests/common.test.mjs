@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import '../assets/theme.js';
 import '../assets/common.js';
 
 const Common = globalThis.BingoCommon;
@@ -93,6 +94,26 @@ test('loadPrefs accepts a known pace and falls back to half a second', () => {
     assert.equal(Common.loadPrefs().pace, 2000);
     store.set(Common.PREFS_KEY, JSON.stringify({ pace: 850 }));
     assert.equal(Common.loadPrefs().pace, 500);
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
+
+test('loadPrefs defaults the interface theme to Crema', () => {
+  const store = new Map();
+  globalThis.localStorage = {
+    getItem: key => (store.has(key) ? store.get(key) : null),
+    setItem: (key, value) => store.set(key, String(value)),
+    removeItem: key => store.delete(key),
+  };
+  try {
+    assert.equal(Common.loadPrefs().theme, 'christmas-light');
+    store.set(Common.PREFS_KEY, JSON.stringify({ theme: 'system' }));
+    assert.equal(Common.loadPrefs().theme, 'system');
+    store.set(Common.PREFS_KEY, JSON.stringify({ theme: 'dark' }));
+    assert.equal(Common.loadPrefs().theme, 'dark');
+    store.set(Common.PREFS_KEY, JSON.stringify({ theme: 'nope' }));
+    assert.equal(Common.loadPrefs().theme, 'christmas-light');
   } finally {
     delete globalThis.localStorage;
   }

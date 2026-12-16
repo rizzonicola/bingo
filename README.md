@@ -46,8 +46,9 @@ Poi visita `http://localhost:4173`. La modalità cartelle è su `cards.html`; il
 
 - Lingua: italiano (predefinito), sistema, inglese, francese.
 - Tempo tra i numeri: da 0,3 a 2 secondi a passi di 0,1, con slider e valore corrente; il default è 0,5 secondi. La stessa pausa animata sul pulsante di estrazione in tabellone e cartelle.
-- Colore: sistema, chiaro, scuro, Natale, Crema, Rosso. Le tre varianti natalizie aggiungono pino, oro, crema, rosso e piccoli dettagli illustrati, senza cambiare gerarchia né struttura.
+- Colore: Crema (predefinito), sistema, chiaro, scuro, Natale, Rosso. Le tre varianti natalizie aggiungono pino, oro, crema, rosso e piccoli dettagli illustrati, senza cambiare gerarchia né struttura.
 - Funziona senza build, senza framework e senza dipendenze esterne. Il font Gabarito è self-hosted con licenza OFL.
+- Aggiornamenti: online il sito usa sempre HTML, CSS e JS nuovi; offline riapre le pagine già caricate con il service worker attivo (dalla visita successiva).
 
 I suoni, gli account, il multiplayer e la sincronizzazione tra dispositivi restano fuori dal perimetro, documentato in `PRODUCT.md`.
 
@@ -59,7 +60,8 @@ cards.html            modalità cartelle: setup, PDF, partita e premi
 assets/styles.css     token dei temi e stili condivisi
 assets/cartelle.css   layout della modalità cartelle
 assets/copy.js        testi condivisi tra tabellone e cartelle
-assets/common.js      costanti, preferenze, lingua, tema, dialoghi e storage
+assets/theme.js       temi, colori del browser, registrazione del service worker e tema prima del primo paint
+assets/common.js      costanti, preferenze, lingua, dialoghi e storage
 assets/board-ui.js    tabellone, ultimo numero, conteggi e cronologia
 assets/game-state.js  stato puro delle cartelle: caricamento, estrazione, premi, intervalli
 assets/player-state.js stato temporaneo della cartella digitale: segni, scadenza, avanzamento, traguardi
@@ -73,6 +75,8 @@ assets/qr.js          encoder QR offline per le ricevute (byte mode, versione 4-
 assets/fonts/         Gabarito (woff2) e licenza
 assets/privacy.js     selezione della lingua nell'informativa privacy
 tests/                test Node dei moduli puri
+sw.js                 service worker: rete prima, cache come fallback offline
+_headers              cache degli asset rivalidata a ogni richiesta
 favicon.svg
 assets/og-image.png   anteprima social 1200×630
 privacy.html          informativa privacy in italiano, inglese e francese
