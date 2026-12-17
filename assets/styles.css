@@ -173,6 +173,7 @@ a { color: inherit; }
 h1, h2, p, ol, fieldset { margin: 0; }
 fieldset { border: 0; padding: 0; }
 [hidden] { display: none !important; }
+.no-js .legal[hidden] { display: block !important; }
 ::selection { background: var(--accent); color: var(--accent-ink); }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .icon { display: block; width: 20px; height: 20px; flex: 0 0 auto; }
